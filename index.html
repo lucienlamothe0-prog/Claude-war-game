@@ -191,6 +191,8 @@ button{font:inherit}
 .btn.sm{padding:5px 10px;font-size:12px}
 .btn.block{width:100%}
 label{display:block;font-size:12px;color:var(--muted);letter-spacing:.04em;margin:10px 0 4px}
+.field-lbl{display:block;font-size:12px;color:var(--muted);letter-spacing:.04em;margin:10px 0 4px}
+.field-lbl .lbl-t{display:block;margin-bottom:4px}
 input,select{width:100%;margin-top:4px;background:#0b1118;border:1px solid var(--line2);color:var(--text);padding:10px 12px;border-radius:8px;font:inherit;font-size:15px}
 input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,220,151,.15)}
 select:disabled{opacity:.5}
@@ -366,6 +368,32 @@ main{position:relative;z-index:1;padding:18px}
 .dbg-stack{margin:4px 0 0 12px;color:#6f8193;white-space:pre-wrap;font-size:11px}
 .dbg-empty{color:var(--muted);padding:20px 0;text-align:center}
 
+/* ---------- Flag picker ---------- */
+.fp{position:relative;margin-top:4px}
+.fp-btn{width:100%;display:flex;align-items:center;gap:10px;background:#0b1118;border:1px solid var(--line2);color:var(--text);padding:8px 12px;border-radius:8px;cursor:pointer;font-size:15px;text-align:left}
+.fp-btn:hover{border-color:#3e5670}
+.fp-btn .flag{width:30px;height:20px;border-radius:2px;flex:none}
+.fp-btn span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-btn i{font-style:normal;color:var(--muted)}
+.fp-pop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:60;background:#0e151d;border:1px solid var(--line2);border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.6);padding:8px}
+.fp.inline .fp-pop{position:static;box-shadow:none;border:0;padding:0;background:none}
+.fp-search{margin:0 !important;padding:8px 10px !important;font-size:14px !important}
+.fp-list{max-height:250px;overflow:auto;margin-top:8px;display:flex;flex-direction:column;gap:2px}
+.fp-row{display:flex;align-items:center;gap:10px;padding:5px 8px;border-radius:6px;cursor:pointer;font-size:14px}
+.fp-row:hover:not(.taken){background:#16222f}
+.fp-row.on{background:rgba(61,220,151,.15);outline:1px solid rgba(61,220,151,.5)}
+.fp-row.taken{opacity:.4;cursor:not-allowed}
+.fp-row .flag{width:30px;height:20px;border-radius:2px;flex:none}
+.fp-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-t{font-size:11px;color:var(--muted);white-space:nowrap}
+.fp-foot{font-size:11px;color:var(--muted);margin-top:6px}
+.fp.dim .fp-btn{opacity:.45}
+/* ---------- Impersonation banner ---------- */
+.imp-banner{position:relative;z-index:5;display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 18px;background:linear-gradient(90deg,rgba(179,140,255,.28),rgba(179,140,255,.07));border-bottom:1px solid rgba(179,140,255,.55)}
+.imp-banner .flag{width:36px;height:24px;border-radius:3px}
+.imp-banner .grow{flex:1;min-width:200px}
+.mini-note{font-size:12px;color:var(--muted);margin:6px 0 0}
+
 /* ---------- Boot ---------- */
 .boot{text-align:center;color:var(--muted)}
 .boot .radar{margin-bottom:16px}
@@ -388,6 +416,8 @@ main{position:relative;z-index:1;padding:18px}
   <button class="btn sm" id="btnAdmin" title="Host controls">Admin Panel</button>
   <span class="conn" id="conn" title="Disconnected"></span>
 </header>
+
+<div id="impBanner" hidden></div>
 
 <main>
   <!-- Loading -->
@@ -429,9 +459,10 @@ main{position:relative;z-index:1;padding:18px}
       <form id="loginForm" autocomplete="off">
         <label>Display Name<input id="inName" maxlength="16" placeholder="e.g. Maverick" required></label>
         <label>4-Digit PIN<input id="inPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" required></label>
+        <div class="field-lbl"><span class="lbl-t">Battle Flag <span id="flagHint" class="muted small"></span></span><div id="flagPick" class="fp"></div></div>
         <button class="btn primary block" style="margin-top:16px" id="btnLogin" type="submit">Enter the Battlefield</button>
       </form>
-      <p class="muted small" style="margin-top:14px">Each recruit is issued a unique battle flag at random.</p>
+      <p class="muted small" style="margin-top:14px">Pick any country or territory flag that isn't already taken. Returning players only need their name and PIN.</p>
     </div>
   </section>
 
@@ -583,7 +614,291 @@ function inRange(dx, dy, R) {
 }
 
 // ======================================================================
-// 5) FLAGS — 196 distinct inline-SVG battle flags (no emoji needed)
+// 5a) COUNTRY & TERRITORY FLAGS — hand-built inline SVG (no emoji, no network)
+// ======================================================================
+const FK = { r: '#ce1126', w: '#ffffff', u: '#0038a8', c: '#5aa9e6', g: '#00873e', y: '#fcd116', k: '#111111', o: '#ff8200', n: '#7a4b24', m: '#8d1b3d' };
+const _c = c => FK[c] || c;
+const R = (x, y, w, h, f) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${_c(f)}"/>`;
+function _st(d, s) {
+  const it = s.map(t => { const [a, b] = String(t).split(':'); return [a, +b || 1]; });
+  const T = it.reduce((a, b) => a + b[1], 0); let p = 0, o = '';
+  for (const [c, w] of it) { const z = w / T * (d === 'h' ? 20 : 30); o += d === 'h' ? R(0, +p.toFixed(2), 30, +(z + .06).toFixed(2), c) : R(+p.toFixed(2), 0, +(z + .06).toFixed(2), 20, c); p += z; }
+  return o;
+}
+const H = (...s) => _st('h', s), V = (...s) => _st('v', s);
+const D = (x, y, r, f) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${_c(f)}"/>`;
+const P = (pts, f) => `<polygon points="${pts}" fill="${_c(f)}"/>`;
+const A = (d, f) => `<path d="${d}" fill="${_c(f)}"/>`;
+const L = (d, c, w) => `<path d="${d}" fill="none" stroke="${_c(c)}" stroke-width="${w}"/>`;
+const S = (x, y, r, f, rot = 0) => { x = +x; y = +y; const pts = []; for (let i = 0; i < 10; i++) { const rr = i % 2 ? r * .4 : r, a = (rot - 90 + i * 36) * Math.PI / 180; pts.push((x + rr * Math.cos(a)).toFixed(2) + ',' + (y + rr * Math.sin(a)).toFixed(2)); } return P(pts.join(' '), f); };
+const X = (c, w) => L('M0 0L30 20M30 0L0 20', c, w);
+const CX = (c, x, y, w) => R(x - w / 2, 0, w, 20, c) + R(0, y - w / 2, 30, w, c);
+const CR = (x, y, r, f, dir = 1) => {
+  const d = r * .38, ri = r * .8, xi = (d * d + r * r - ri * ri) / (2 * d), yi = Math.sqrt(r * r - xi * xi);
+  const px = x + dir * xi, o = dir > 0 ? 0 : 1, i = dir > 0 ? 1 : 0;
+  return A(`M${px.toFixed(2)} ${(y - yi).toFixed(2)}A${r} ${r} 0 1 ${o} ${px.toFixed(2)} ${(y + yi).toFixed(2)}A${ri} ${ri} 0 0 ${i} ${px.toFixed(2)} ${(y - yi).toFixed(2)}Z`, f);
+};
+const UJ = (x, y, w, h) => `<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="0 0 60 30" preserveAspectRatio="none"><rect width="60" height="30" fill="#012169"/><path d="M0 0L60 30M60 0L0 30" stroke="#fff" stroke-width="6"/><path d="M0 0L60 30M60 0L0 30" stroke="#c8102e" stroke-width="2"/><path d="M30 0v30M0 15h60" stroke="#fff" stroke-width="10"/><path d="M30 0v30M0 15h60" stroke="#c8102e" stroke-width="6"/></svg>`;
+const SH = (x, y, w, h, f, g) => `<path d="M${x} ${y}h${w}v${h * .55}q0 ${h * .45} ${-w / 2} ${h * .45}q${-w / 2} 0 ${-w / 2} ${-h * .45}z" fill="${_c(f)}" stroke="${_c(g || 'k')}" stroke-width=".35"/>`;
+// Blue/red ensign field with the Union Jack canton (emblem drawn by caller)
+const ENS = (bg = 'u') => R(0, 0, 30, 20, bg) + UJ(0, 0, 15, 10);
+
+const FD = {
+AD: V('#10069f','#fedf00:1.2','#d0103a') + R(13,7.5,4,5,'#c8a000'),
+AE: H('#00732f','w','k') + R(0,0,7.5,20,'#ff0000'),
+AF: V('k','r','#007a36') + D(15,10,3.6,'w') + D(15,10,2.2,'r'),
+AG: R(0,0,30,20,'r') + P('0,0 30,0 15,20','k') + P('6.75,9 23.25,9 19.5,14 10.5,14','#0072c6') + P('10.5,14 19.5,14 15,20','w') + D(15,6,3,'y'),
+AI: ENS() + D(22.5,10.5,3.4,'w') + D(22.5,11.5,2.2,'#3cb4c5'),
+AL: R(0,0,30,20,'#e41e20') + P('15,4 21,9 17,10 19,15 15,12.5 11,15 13,10 9,9','k'),
+AM: H('#d90012','#0033a0','#f2a800'),
+AO: H('#cc092f','k') + D(15,10,3.6,'y') + R(14.4,5,1.2,10,'y'),
+AQ: R(0,0,30,20,'#0f6cb5') + A('M8 8L13 5L19 5.5L22 10L20 15L13 15.5L9.5 13Z','w'),
+AR: H('#74acdf','w','#74acdf') + D(15,10,2.2,'#f6b40e'),
+AS: R(0,0,30,20,'#002b7f') + P('30,0.5 30,19.5 0.5,10','r') + P('30,2.8 30,17.2 4,10','w') + D(25,10,2.4,'n'),
+AT: H('#ed2939','w','#ed2939'),
+AU: R(0,0,30,20,'#012169') + UJ(0,0,15,10) + S(7.5,15,3,'w') + S(23,4,1.4,'w') + S(20,9,1.4,'w') + S(26,8.5,1.4,'w') + S(23,16,1.4,'w') + S(24.8,11.5,.8,'w'),
+AW: R(0,0,30,20,'#418fde') + R(0,12.5,30,1.6,'y') + R(0,15.5,30,1.6,'y') + S(5,5,3.9,'w') + S(5,5,3.1,'r'),
+AX: R(0,0,30,20,'#0053a5') + CX('y',10,10,6) + CX('r',10,10,2.6),
+AZ: H('#00b5e2','#ef3340','#509e2f') + CR(13.7,10,3.4,'w') + S(17.4,10,1.1,'w'),
+BA: R(0,0,30,20,'#002395') + P('9,0 23,0 23,20','#fecb00') + [0,1,2,3,4,5,6].map(i => S(8.6 + i * 2.5, i * 3.1 + .9, 1.1, 'w')).join(''),
+BB: V('#00267f','#ffc726:1.2','#00267f') + R(14.4,6,1.2,8,'k') + L('M12.4 6V9Q15 11 17.6 9V6','k',.9),
+BD: R(0,0,30,20,'#006a4e') + D(13.5,10,6,'#f42a41'),
+BE: V('k','#fae042','#ed2939'),
+BF: H('#ef2b2d','#009e49') + S(15,10,4.5,'y'),
+BG: H('w','#00966e','#d62612'),
+BH: R(0,0,30,20,'#ce1126') + A('M0 0H9L12.5 2L9 4L12.5 6L9 8L12.5 10L9 12L12.5 14L9 16L12.5 18L9 20H0Z','w'),
+BI: R(0,0,30,20,'#1eb53a') + P('0,0 30,0 15,10','#ce1126') + P('0,20 30,20 15,10','#ce1126') + X('w',3.2) + D(15,10,4.6,'w') + S(13.5,9,1.1,'r') + S(16.5,9,1.1,'r') + S(15,11.6,1.1,'r'),
+BJ: R(0,0,30,20,'#fcd116') + R(0,0,11.5,20,'#008751') + R(11.5,10,18.5,10,'#e8112d') + R(11.5,0,18.5,10,'#fcd116'),
+BM: ENS('#c8102e') + SH(19,4.5,7,9,'w','#b00') + D(22.5,8,1.6,'g'),
+BN: R(0,0,30,20,'#f7e017') + L('M0 4L30 13','w',3.6) + L('M0 8L30 17','k',3.2) + D(15,9,3.2,'#cf1126'),
+BO: H('#d52b1e','#f9e300','#007934'),
+BR: R(0,0,30,20,'#009b3a') + P('15,1.5 28,10 15,18.5 2,10','#fedf00') + D(15,10,4.6,'#002776') + L('M10.6 9.4Q15 8 19.4 11','w',.9),
+BS: H('#00abc9','#fae042','#00abc9') + P('0,0 12,10 0,20','k'),
+BT: P('0,0 30,0 0,20','#ffd520') + P('30,0 30,20 0,20','#ff4e12') + L('M8 15Q13 4 21 8','w',2),
+BW: H('#75aadb:9','w:1','k:6','w:1','#75aadb:9'),
+BY: H('#c8313e:2','#4aa657') + R(0,0,3.6,20,'w') + [0,1,2,3,4,5].map(i => P(`1.8,${i*3.3+.3} 3.2,${i*3.3+1.95} 1.8,${i*3.3+3.6} .4,${i*3.3+1.95}`,'r')).join(''),
+BZ: R(0,0,30,20,'#003f87') + R(0,0,30,2.2,'#ce1126') + R(0,17.8,30,2.2,'#ce1126') + D(15,10,6.3,'w') + D(15,10,5,'#4a9a3a'),
+CA: V('#d52b1e','w:2','#d52b1e') + P('15,3.5 16.4,7 19,6.2 18,10 20.5,11.5 16,12.5 16,16 14,16 14,12.5 9.5,11.5 12,10 11,6.2 13.6,7','#d52b1e'),
+CC: R(0,0,30,20,'#00853f') + D(6.5,6,3.5,'#ffd100') + S(21,5,1.4,'y') + S(24,10,1.4,'y') + S(21,15,1.4,'y') + S(17,10,1.4,'y'),
+CD: R(0,0,30,20,'#007fff') + L('M-2 22L32 -2','#f7d618',5.4) + L('M-2 22L32 -2','#ce1021',3.4) + S(6,5,3,'#f7d618'),
+CF: H('#003082','w','#289728','#ffce00') + R(12.5,0,5,20,'#d21034') + S(4.5,3.2,2.2,'y'),
+CG: R(0,0,30,20,'#fbde4a') + P('0,0 20,0 0,20','#009543') + P('30,0 30,20 10,20','#dc241f'),
+CH: R(0,0,30,20,'#d52b1e') + R(13,4,4,12,'w') + R(8.5,8,13,4,'w'),
+CI: V('#f77f00','w','#009e60'),
+CK: ENS() + [...Array(12).keys()].map(i => D((22.5 + 4.5 * Math.cos(i * Math.PI / 6)).toFixed(2), (12 + 4.5 * Math.sin(i * Math.PI / 6)).toFixed(2), .9, 'w')).join(''),
+CL: R(0,0,30,10,'w') + R(0,10,30,10,'#d52b1e') + R(0,0,10,10,'#0039a6') + S(5,5,3,'w'),
+CM: V('#007a5e','#ce1126','#fcd116') + S(15,10,3.4,'y'),
+CN: R(0,0,30,20,'#de2910') + S(5,5,3.3,'#ffde00') + S(10,2,1.1,'#ffde00') + S(12,4.4,1.1,'#ffde00') + S(12,7.4,1.1,'#ffde00') + S(10,9.6,1.1,'#ffde00'),
+CO: H('#fcd116:2','#003893','#ce1126'),
+CR: H('#002b7f','w','#ce1126:2','w','#002b7f'),
+CU: H('#002a8f','w','#002a8f','w','#002a8f') + P('0,0 13,10 0,20','#cf142b') + S(4.5,10,2.9,'w'),
+CV: R(0,0,30,20,'#003893') + R(0,11,30,1.8,'w') + R(0,12.8,30,1.8,'#cf2027') + R(0,14.6,30,1.8,'w') + [...Array(10).keys()].map(i => D((10 + 5 * Math.cos(i * Math.PI / 5)).toFixed(2), (13.7 + 5 * Math.sin(i * Math.PI / 5)).toFixed(2), .8, '#f7d116')).join(''),
+CW: R(0,0,30,20,'#002b7f') + R(0,13,30,2.6,'#f9e814') + S(5,4,2.2,'w') + S(9,7.5,2.8,'w'),
+CX: R(0,0,30,20,'#1c8a42') + P('0,0 30,0 0,20','#0021ad') + D(15,10,3.3,'#ffc61e') + S(24,14.5,1.6,'w'),
+CY: R(0,0,30,20,'w') + A('M7 8Q12 5 14 7Q17 6 20 7Q23 8 22 11Q20 12 17 11Q12 13 8 11Z','#d57800') + L('M10 14.5Q15 17.5 20 14.5','#4e5b31',1),
+CZ: H('w','#d7141a') + P('0,0 15,10 0,20','#11457e'),
+DE: H('k','#dd0000','#ffce00'),
+DJ: H('#6ab2e7','#12ad2b') + P('0,0 13,10 0,20','w') + S(4,10,2.4,'r'),
+DK: R(0,0,30,20,'#c8102e') + CX('w',11,10,3.2),
+DM: R(0,0,30,20,'#006b3f') + R(12.8,0,3,20,'y') + R(0,8.5,30,3,'y') + R(12.8,0,3,20,'k') + R(0,8.5,30,3,'k') + R(13.2,0,.8,20,'w') + R(0,9,30,.8,'w') + D(14.3,10,5,'#cd1f1f') + D(14.3,10,2.8,'#006b3f'),
+DO: R(0,0,30,20,'w') + R(0,0,12.5,8.5,'#002d62') + R(17.5,0,12.5,8.5,'#ce1126') + R(0,11.5,12.5,8.5,'#ce1126') + R(17.5,11.5,12.5,8.5,'#002d62') + D(15,10,2.2,'#4a8a3a'),
+DZ: V('#006233','w') + CR(15,10,5,'#d21034') + S(17,10,2.2,'#d21034',0),
+EC: H('#ffdd00:2','#034ea2','#ed1c24') + D(15,10,3,'#c9a227'),
+EE: H('#0072ce','k','w'),
+EG: H('#ce1126','w','k') + D(15,10,2,'#c09300'),
+EH: H('k','w','#007a3d') + P('0,0 10,10 0,20','#c1272d') + CR(17,10,2.8,'#c1272d',-1) + S(17.6,10,1.1,'#c1272d'),
+ER: R(0,0,30,20,'#4189dd') + P('0,0 30,0 30,10','#12ad2b') + P('0,20 30,20 30,10','#4189dd') + P('0,0 30,10 0,20','#ea0437') + D(6,10,2,'y'),
+ES: H('#aa151b','#f1bf00:2','#aa151b') + SH(7,6.5,5,7,'#aa151b','#8a6'),
+ET: H('#078930','#fcdd09','#da121a') + D(15,10,4.8,'#0f47af') + S(15,10,3.3,'#fcdd09'),
+FI: R(0,0,30,20,'w') + CX('#003580',10,10,4.4),
+FJ: R(0,0,30,20,'#68bdea') + UJ(0,0,15,10) + SH(19,4.5,8,10,'w','#c00') + R(19.3,5,7.4,2.6,'r'),
+FK: R(0,0,30,20,'#012169') + UJ(0,0,15,10) + SH(19,4.5,8,9,'#2a6bb0','w') + D(23,7.5,1.5,'w'),
+FM: R(0,0,30,20,'#75b2dd') + S(15,4.5,2.2,'w') + S(15,15.5,2.2,'w') + S(9.5,10,2.2,'w') + S(20.5,10,2.2,'w'),
+FO: R(0,0,30,20,'w') + CX('#0065bd',10,10,5.2) + CX('#ef303e',10,10,2.4),
+FR: V('#002395','w','#ed2939'),
+GA: H('#009e60','#fcd116','#3a75c4'),
+GB: UJ(0,0,30,20),
+GD: R(0,0,30,20,'#ce1126') + R(3.5,3.5,23,13,'#fcd116') + P('3.5,3.5 26.5,3.5 15,10','#007a5e') + P('3.5,16.5 26.5,16.5 15,10','#007a5e') + D(15,10,2.8,'#ce1126') + S(15,10,1.6,'y'),
+GE: R(0,0,30,20,'w') + CX('#f00',15,10,4) + [[7.5,5],[22.5,5],[7.5,15],[22.5,15]].map(([x,y]) => R(x-1.6,y-.45,3.2,.9,'#f00') + R(x-.45,y-1.6,.9,3.2,'#f00')).join(''),
+GG: R(0,0,30,20,'w') + CX('#e8112d',15,10,4) + CX('#f9dd16',15,10,1.8),
+GH: H('#ce1126','#fcd116','#006b3f') + S(15,10,3.6,'k'),
+GI: H('w:2','#da000c') + R(11,5,8,6,'#da000c') + R(12.5,3,5,2.5,'#da000c') + R(14.2,11,1.6,5,'#f8d90f'),
+GL: H('w','#d00c33') + A('M5.5 10A5.5 5.5 0 0 1 16.5 10Z','#d00c33') + A('M5.5 10A5.5 5.5 0 0 0 16.5 10Z','w'),
+GM: H('#ce1126:3','w:.5','#0c1c8c:2','w:.5','#3a7728:3'),
+GN: V('#ce1126','#fcd116','#009460'),
+GQ: H('#3e9a00','w','#e32118') + P('0,0 9,10 0,20','#0073ce') + D(15,10,1.6,'#8a6a2f'),
+GR: R(0,0,30,20,'#0d5eaf') + [1,3,5,7].map(i => R(0,(i*20/9).toFixed(2),30,(20/9).toFixed(2),'w')).join('') + R(0,0,11.2,11.2,'#0d5eaf') + R(4.5,0,2.2,11.2,'w') + R(0,4.5,11.2,2.2,'w'),
+GS: R(0,0,30,20,'#6cace4') + UJ(0,0,15,10) + SH(19,4.5,8,9,'#f2e6c9','#b22') + D(23,8,1.4,'#7a4b24'),
+GT: V('#4997d0','w','#4997d0') + D(15,10,2.4,'#5b8b3a'),
+GU: R(0,0,30,20,'#c62139') + R(1.2,1.2,27.6,17.6,'#00297a') + '<ellipse cx="15" cy="10" rx="4.4" ry="6" fill="#7bb6e0" stroke="#c62139" stroke-width=".7"/>' + R(11,11,8,2,'#d9b36a'),
+GW: R(0,0,10,20,'#ce1126') + R(10,0,20,10,'#fcd116') + R(10,10,20,10,'#009e49') + S(5,10,3,'k'),
+GY: R(0,0,30,20,'#009e49') + P('0,0 30,10 0,20','w') + P('0,1.1 27.5,10 0,18.9','#fcd116') + P('0,0 14.5,10 0,20','k') + P('0,1.2 12.5,10 0,18.8','#ce1126'),
+HK: R(0,0,30,20,'#de2910') + [...Array(5).keys()].map(i => D((15 + 2.7 * Math.sin(i * 1.2566)).toFixed(2),(10 - 2.7 * Math.cos(i * 1.2566)).toFixed(2),1.7,'w')).join('') + D(15,10,1,'#de2910'),
+HN: H('#0073cf','w','#0073cf') + S(15,10,1.2,'#0073cf') + S(11.5,10,1.2,'#0073cf') + S(18.5,10,1.2,'#0073cf') + S(13.2,8,1.2,'#0073cf') + S(16.8,12,1.2,'#0073cf'),
+HR: H('#ff0000','w','#171796') + SH(12,5.5,6,9,'w','#f00') + R(12.3,6,2.8,2.4,'r') + R(15,8.4,2.7,2.4,'r'),
+HT: H('#00209f','#d21034') + R(10.5,6,9,8,'w') + D(15,10,1.8,'#2e8b57'),
+HU: H('#cd2a3e','w','#436f4d'),
+ID: H('#ff0000','w'),
+IE: V('#169b62','w','#ff883e'),
+IL: R(0,0,30,20,'w') + R(0,2,30,2.4,'#0038b8') + R(0,15.6,30,2.4,'#0038b8') + L('M15 5.8L19 12.6H11Z','#0038b8',.9) + L('M15 14.2L19 7.4H11Z','#0038b8',.9),
+IM: R(0,0,30,20,'#cf142b') + L('M15 10V4.5','#e0e0e0',1.3) + L('M15 10L19.6 13','#e0e0e0',1.3) + L('M15 10L10.4 13','#e0e0e0',1.3),
+IN: H('#ff9933','w','#138808') + '<circle cx="15" cy="10" r="2.5" fill="none" stroke="#000080" stroke-width=".5"/>' + D(15,10,.5,'#000080'),
+IO: H('w','#2f6bb8','w','#2f6bb8','w','#2f6bb8','w','#2f6bb8','w') + UJ(0,0,15,10) + D(22,13,1.8,'#2b8f3a'),
+IQ: H('#ce1126','w','k') + R(10,9,10,2,'#007a3d'),
+IR: H('#239f40','w','#da0000') + D(15,10,2.6,'#da0000') + D(15,10,1.1,'w'),
+IS: R(0,0,30,20,'#02529c') + CX('w',10,10,5) + CX('#dc1e35',10,10,2.6),
+IT: V('#009246','w','#ce2b37'),
+JE: R(0,0,30,20,'w') + X('#df112d',3) + SH(11.5,5,7,8,'#df112d','#c9a227'),
+JM: R(0,0,30,20,'#009b3a') + P('0,0 15,10 0,20','k') + P('30,0 15,10 30,20','k') + X('#fed100',3.4),
+JO: H('k','w','#007a3d') + P('0,0 15,10 0,20','#ce1126') + S(5,10,1.8,'w'),
+JP: R(0,0,30,20,'w') + D(15,10,6,'#bc002d'),
+KE: H('k:6','w:1','#bb0000:6','w:1','#006600:6') + D(15,10,3.6,'#bb0000') + R(14.6,5.5,.8,9,'w'),
+KG: R(0,0,30,20,'#e8112d') + D(15,10,5.6,'#ffef00') + D(15,10,3.4,'#e8112d'),
+KH: H('#032ea1:1.2','#e00025:3','#032ea1:1.2') + R(10,6.5,10,5,'w') + R(12.5,4.5,5,2.5,'w') + R(11,11.5,8,1,'w'),
+KI: H('#ce1126:6','w:.9','#003f87:1.1','w:.9','#003f87:1.1','w:.9','#003f87:1.1') + A('M9.5 9.5A5.5 5.5 0 0 1 20.5 9.5Z','y'),
+KM: H('#ffc61e','w','#ce1126','#3a75c4') + P('0,0 14,10 0,20','#3d8e33') + CR(5,10,3.2,'w') + S(7.6,7,.8,'w') + S(7.6,9,.8,'w') + S(7.6,11,.8,'w') + S(7.6,13,.8,'w'),
+KN: R(0,0,30,20,'#ce1126') + P('0,0 30,0 0,20','#009e49') + L('M-1 21L31 -1','#fcd116',6.8) + L('M-1 21L31 -1','k',5) + S(10.5,13.5,1.8,'w') + S(19.5,6.5,1.8,'w'),
+KP: H('#024fa2:3','w:.4','#ed1c27:7','w:.4','#024fa2:3') + D(10,10,4.4,'w') + S(10,10,3.4,'#ed1c27'),
+KR: R(0,0,30,20,'w') + D(15,10,3.5,'#cd2e3a') + A('M11.5 10A3.5 3.5 0 0 0 18.5 10A1.75 1.75 0 0 0 15 10A1.75 1.75 0 0 1 11.5 10Z','#0047a0') + [[5,4.5],[25,15.5],[25,4.5],[5,15.5]].map(([x,y]) => R(x-1.8,y-1,3.6,.7,'k') + R(x-1.8,y+.3,3.6,.7,'k')).join(''),
+KW: H('#007a3d','w','#ce1126') + P('0,0 8,6.7 8,13.3 0,20','k'),
+KY: R(0,0,30,20,'#012169') + UJ(0,0,15,10) + SH(19,4.5,8,9,'w','#c00') + R(19.3,5,7.4,2.5,'r'),
+KZ: R(0,0,30,20,'#00afca') + D(15,8.5,3.6,'#fec50c') + R(7,16,16,1.2,'#fec50c'),
+LA: H('#ce1126','#002868:2','#ce1126') + D(15,10,3.6,'w'),
+LB: H('#ed1c24','w:2','#ed1c24') + P('15,5 18.8,11.5 11.2,11.5','#00a651') + R(14.6,11.5,.8,2.5,'#7a4b24'),
+LC: R(0,0,30,20,'#66ccff') + P('15,3.5 22,16.5 8,16.5','w') + P('15,6.5 20,16.5 10,16.5','k') + P('15,10.5 19.2,16.5 10.8,16.5','#fcd116'),
+LI: H('#002b7f','#ce1126') + D(7,5,2,'#ffd83d'),
+LK: R(0,0,30,20,'#ffbe29') + R(1,1,28,18,'#8d153a') + R(2,2,5.5,16,'#00534e') + R(7.5,2,5.5,16,'#eb7400') + R(17,6,8,8,'#ffbe29'),
+LR: H(...Array.from({length:11},(_,i) => i % 2 ? 'w' : '#bf0a30')) + R(0,0,9.1,9.1,'#002868') + S(4.5,4.6,3,'w'),
+LS: H('#00209f','w:2','#009543') + P('15,7.5 17.5,12 12.5,12','k'),
+LT: H('#fdb913','#006a44','#c1272d'),
+LU: H('#ed2939','w','#00a1de'),
+LV: H('#9e3039:2','w','#9e3039:2'),
+LY: H('#e70013','k:2','#239e46') + CR(15,10,3.4,'w') + S(17.6,10,1.1,'w'),
+MA: R(0,0,30,20,'#c1272d') + L('M15 5L18.5 15L9.5 8.8H20.5L11.5 15Z','#006233',.9),
+MC: H('#ce1126','w'),
+MD: V('#0046ae','#ffd200','#cc092f') + D(15,10,2.4,'#b07a3a'),
+ME: R(0,0,30,20,'#d3ae3b') + R(1,1,28,18,'#c40308') + P('15,5 20,9 15,15 10,9','#d3ae3b'),
+MG: R(0,0,30,20,'w') + R(10,0,20,10,'#fc3d32') + R(10,10,20,10,'#007e3a'),
+MH: R(0,0,30,20,'#003893') + P('0,20 30,2 30,8','#dd7500') + P('0,20 30,8 30,13','w') + S(6,5.5,4,'w'),
+MK: R(0,0,30,20,'#d20000') + [[0,0],[15,0],[30,0],[30,10],[30,20],[15,20],[0,20],[0,10]].map(([x,y]) => L(`M15 10L${x} ${y}`,'#f8e92e',2.4)).join('') + D(15,10,3.4,'#f8e92e') + D(15,10,2.5,'#d20000'),
+ML: V('#14b53a','#fcd116','#ce1126'),
+MM: H('#fecb00','#34b233','#ea2839') + S(15,10.8,6.5,'w'),
+MN: V('#c4272f','#015197','#c4272f') + R(4.4,5,1.4,10,'#f9cf02') + D(5.1,6.3,1.1,'#f9cf02') + D(5.1,9.3,1.1,'#f9cf02') + D(5.1,12.3,1.1,'#f9cf02'),
+MO: R(0,0,30,20,'#00785e') + A('M9.5 13Q15 8 20.5 13Z','w') + [[9,4],[12,3],[15,2.6],[18,3],[21,4]].map(([x,y]) => S(x,y,1.2,'y')).join(''),
+MP: R(0,0,30,20,'#0071bc') + D(15,10,5.4,'#c9d99a') + S(15,10,3.4,'w'),
+MR: R(0,0,30,20,'#006233') + R(0,0,30,2.6,'#d01c1f') + R(0,17.4,30,2.6,'#d01c1f') + '<g transform="rotate(-90 15 10)">' + CR(15,10,5,'#ffd700') + '</g>' + S(15,6,1.5,'#ffd700'),
+MS: R(0,0,30,20,'#012169') + UJ(0,0,15,10) + SH(19,4.5,8,9,'#2a6bb0','w') + D(23,8,1.7,'#1c8a42'),
+MT: V('w','#cf142b') + R(1.6,1.6,3.6,3.6,'#b5b5b5'),
+MU: H('#ea2839','#1a206d','#ffd500','#00a551'),
+MV: R(0,0,30,20,'#d21034') + R(3,3,24,14,'#007e3a') + CR(16,10,4.8,'w'),
+MW: H('k','#ce1126','#339e35') + A('M10.5 6.6A4.5 4.5 0 0 1 19.5 6.6Z','#ce1126'),
+MX: V('#006847','w','#ce1126') + D(15,10,3.4,'#8c6a3b') + D(15,10,2,'#006847'),
+MY: H(...Array.from({length:14},(_,i) => i % 2 ? 'w' : '#cc0001')) + R(0,0,15,10.7,'#010066') + CR(6,5.3,3.2,'#ffcc00') + S(9.2,5.3,2.2,'#ffcc00'),
+MZ: H('#007168:6','w:.8','k:3.3','w:.8','#fce100:6') + P('0,0 12,10 0,20','#d21034') + S(4.7,10,2.6,'y'),
+NA: R(0,0,30,20,'#009543') + P('0,0 30,0 0,20','#003580') + L('M-1 21L31 -1','w',6.5) + L('M-1 21L31 -1','#d21034',4.5) + D(6,5,2.4,'#ffce00'),
+NC: H('#0035ad','#ed4135','#009543') + D(10,10,5.4,'k') + D(10,10,4.8,'#fae600'),
+NE: H('#e05206','w','#0db02b') + D(15,10,2.2,'#e05206'),
+NF: V('#00a651','w:1.2','#00a651') + P('15,4.5 18.8,14 11.2,14','#00a651') + R(14.6,14,.8,2,'#00a651'),
+NG: V('#008751','w','#008751'),
+NI: H('#0067c6','w','#0067c6') + P('15,7 18,12.5 12,12.5','#caa400'),
+NL: H('#ae1c28','w','#21468b'),
+NO: R(0,0,30,20,'#ba0c2f') + CX('w',11,10,4.6) + CX('#00205b',11,10,2.4),
+NP: R(0,0,30,20,'w') + A('M3 0L21 9H12L21 20H3Z','#003893') + A('M4.5 2.4L15.8 7.6H9L15.8 17.6H4.5Z','#dc143c'),
+NR: R(0,0,30,20,'#002b7f') + R(0,9,30,2,'#ffc61e') + S(8,14.8,3,'w'),
+NU: R(0,0,30,20,'#fedd00') + UJ(0,0,15,10) + D(7.5,5,2.6,'#012169') + S(7.5,5,1.7,'#fedd00'),
+NZ: R(0,0,30,20,'#012169') + UJ(0,0,15,10) + [[22,5],[18.5,9.5],[25.5,8.5],[22,16]].map(([x,y]) => S(x,y,1.8,'w') + S(x,y,1.25,'#cc142b')).join(''),
+OM: R(0,0,30,20,'#db161b') + R(8,0,22,6.7,'w') + R(8,13.3,22,6.7,'#008000'),
+PA: R(0,0,30,20,'w') + R(15,0,15,10,'#d21034') + R(0,10,15,10,'#005293') + S(7.5,5,3,'#005293') + S(22.5,15,3,'#d21034'),
+PE: V('#d91023','w','#d91023'),
+PF: H('#ce1126','w:2','#ce1126') + D(15,10,3.4,'#f6b40e') + R(12,11,6,1.4,'#7a4b24'),
+PG: R(0,0,30,20,'k') + P('0,0 30,0 30,20','#ce1126') + S(7,12.5,1.2,'w') + S(4.5,15.5,1.2,'w') + S(9.5,15.5,1.2,'w') + S(7,17.8,1.2,'w') + D(21.5,8,2.8,'#fcd116'),
+PH: H('#0038a8','#ce1126') + P('0,0 17,10 0,20','w') + D(5.2,10,2.2,'#fcd116'),
+PK: R(0,0,30,20,'#01411c') + R(0,0,7.5,20,'w') + CR(18,10,5.2,'w') + S(21.5,7.6,2,'w'),
+PL: H('w','#dc143c'),
+PN: R(0,0,30,20,'#012169') + UJ(0,0,15,10) + SH(19,4.5,8,9,'#7fbf6e','#c9a227') + R(19.4,5,7.2,2.5,'#2f6ba8'),
+PR: H('#ed0000','w','#ed0000','w','#ed0000') + P('0,0 13,10 0,20','#0050f0') + S(4.5,10,3,'w'),
+PS: H('k','w','#007a3d') + P('0,0 10,10 0,20','#ce1126'),
+PT: R(0,0,30,20,'#ff0000') + R(0,0,12,20,'#006600') + D(12,10,3.6,'#ffcc00') + D(12,10,2.3,'#ff0000') + R(10.7,8.3,2.6,3,'w'),
+PW: R(0,0,30,20,'#4aadd6') + D(13,10,6.4,'#ffde00'),
+PY: H('#d52b1e','w','#0038a8') + D(15,10,2.2,'#2f8f3a'),
+QA: R(0,0,30,20,'#8d1b3d') + A('M0 0H8L11 1.4L8 2.8L11 4.2L8 5.6L11 7L8 8.4L11 9.8L8 11.2L11 12.6L8 14L11 15.4L8 16.8L11 18.2L8 19.6V20H0Z','w'),
+RO: V('#002b7f','#fcd116','#ce1126'),
+RS: H('#c6363c','#0c4076','w') + SH(5,5.5,6.5,9,'#c6363c','w'),
+RU: H('w','#0039a6','#d52b1e'),
+RW: H('#00a1de:2','#fad201','#20603d') + D(25,5,2.4,'#e5be01'),
+SA: R(0,0,30,20,'#006c35') + R(8,5.5,14,2,'w') + R(9,8.5,12,1.2,'w') + R(8,14,14,1,'w') + R(10,12.5,10,.8,'w'),
+SB: R(0,0,30,20,'#215b33') + P('0,0 30,0 0,20','#0051ba') + L('M-1 21L31 -1','#fcd116',2.2) + S(4,3.6,1.2,'w') + S(9,3.6,1.2,'w') + S(6.5,6.5,1.2,'w') + S(4,9.4,1.2,'w') + S(9,9.4,1.2,'w'),
+SC: P('0,20 0,0 10,0','#003f87') + P('0,20 10,0 20,0','#fcd856') + P('0,20 20,0 30,0 30,6.7','#d62828') + P('0,20 30,6.7 30,13.3','w') + P('0,20 30,13.3 30,20','#007a3d'),
+SD: H('#d21034','w','k') + P('0,0 10,10 0,20','#007229'),
+SE: R(0,0,30,20,'#006aa7') + CX('#fecc00',10,10,4),
+SG: H('#ef3340','w') + CR(7,5,3.2,'w') + S(10.8,3.6,.8,'w') + S(12,5.6,.8,'w') + S(10.8,7.6,.8,'w') + S(13.4,4.4,.8,'w') + S(13.4,7.2,.8,'w'),
+SH: R(0,0,30,20,'#012169') + UJ(0,0,15,10) + SH(19,4.5,8,9,'#6cace4','#c9a227') + D(22.5,8,1.4,'#7a4b24'),
+SI: H('w','#005da4','#ed1c24') + SH(4.5,4,6,8,'#005da4','#ed1c24'),
+SK: H('w','#0b4ea2','#ee1c25') + SH(5,4.5,7.5,10,'#ee1c25','w') + R(8.3,6,1,6,'w') + R(6.8,7.5,4,1,'w'),
+SL: H('#1eb53a','w','#0072c6'),
+SM: H('w','#5eb6e4') + SH(12,6,6,8,'#f6e7a0','#c9a227'),
+SN: V('#00853f','#fdef42','#e31b23') + S(15,10,3.4,'#00853f'),
+SO: R(0,0,30,20,'#4189dd') + S(15,10.5,5.2,'w'),
+SR: H('#377e3f:2','w','#b40a2d:4','w','#377e3f:2') + S(15,10,3.8,'#ecc81d'),
+SS: H('k:6','w:1','#da121a:6','w:1','#078930:6') + P('0,0 14,10 0,20','#0f47af') + S(4.7,10,3,'#fcdd09'),
+ST: H('#12ad2b','#ffce00:2','#12ad2b') + P('0,0 10,10 0,20','#d21034') + S(14.5,10,2.2,'k') + S(21.5,10,2.2,'k'),
+SV: H('#0f47af','w','#0f47af') + D(15,10,2.2,'#ca9b05'),
+SX: H('#ed1c24','#012a87') + P('0,0 15,10 0,20','w') + D(5,10,1.8,'#f5a800'),
+SY: H('#ce1126','w','k') + S(10,10,2.4,'#007a3d') + S(20,10,2.4,'#007a3d'),
+SZ: H('#3e5eb9:3','#ffd900:.7','#b10c0c:6','#ffd900:.7','#3e5eb9:3') + '<ellipse cx="15" cy="10" rx="6.5" ry="2.5" fill="#fff" stroke="#000" stroke-width=".5"/>',
+TC: R(0,0,30,20,'#012169') + UJ(0,0,15,10) + SH(19,4.5,8,9,'#f6e7a0','#c9a227') + D(22.5,8,1.6,'#d66'),
+TD: V('#002664','#fecb00','#c60c30'),
+TF: R(0,0,30,20,'#0055a4') + R(0,0,10.5,7.2,'#002395') + R(3.5,0,3.5,7.2,'w') + R(7,0,3.5,7.2,'#ed2939') + S(22,5,1.6,'w') + S(18,12,1.6,'w') + S(25,13,1.6,'w'),
+TG: H('#006a4e','#ffce00','#006a4e','#ffce00','#006a4e') + R(0,0,11.2,11.2,'#d21034') + S(5.6,5.7,3,'w'),
+TH: H('#a51931','w','#2d2a4a:2','w','#a51931'),
+TJ: H('#cc0000:2','w:3','#006600:2') + D(15,10,2,'#f8c300'),
+TK: R(0,0,30,20,'#00247d') + A('M3 16Q15 18 27 6Q18 12 3 16Z','#fed100') + S(10,5,1.4,'w') + S(15,3.5,1.4,'w') + S(20,5,1.4,'w') + S(15,8,1.4,'w'),
+TL: R(0,0,30,20,'#dc241f') + P('0,0 20,10 0,20','#ffc72c') + P('0,0 10,10 0,20','k') + S(3.8,10,2.6,'w',-90),
+TM: R(0,0,30,20,'#00843d') + R(3,0,4.2,20,'#d22630') + CR(12,5,2.8,'w') + S(15,4.3,.7,'w') + S(15,5.8,.7,'w') + S(16.2,5,.7,'w'),
+TN: R(0,0,30,20,'#e70013') + D(15,10,5.8,'w') + CR(14.2,10,3.6,'#e70013') + S(16.2,10,1.8,'#e70013'),
+TO: R(0,0,30,20,'#c10000') + R(0,0,13,10,'w') + R(5.6,1.5,2,7,'#c10000') + R(3,4,7.2,2,'#c10000'),
+TR: R(0,0,30,20,'#e30a17') + CR(11,10,4.8,'w') + S(15.8,10,2,'w'),
+TT: R(0,0,30,20,'#ce1126') + L('M-1 -.7L31 20.7','w',7.4) + L('M-1 -.7L31 20.7','k',5),
+TV: R(0,0,30,20,'#5b97d4') + UJ(0,0,15,10) + [[20,4],[26,6],[18,9.5],[24,10],[28,13],[21,14],[17,17],[23,17.5],[26,18]].map(([x,y]) => S(x,y,1.2,'#fedd00')).join(''),
+TW: R(0,0,30,20,'#fe0000') + R(0,0,15,10,'#000095') + D(7.5,5,3,'w') + D(7.5,5,2.2,'#000095') + D(7.5,5,1.7,'w'),
+TZ: R(0,0,30,20,'#00a3dd') + P('0,0 30,0 0,20','#1eb53a') + L('M0 20L30 0','#fcd116',6.4) + L('M0 20L30 0','k',4.2),
+UA: H('#0057b7','#ffd700'),
+UG: H('k','#fcdc04','#d90000','k','#fcdc04','#d90000') + D(15,10,4,'w') + D(15,10,2,'#6b6b6b'),
+US: H(...Array.from({length:13},(_,i) => i % 2 ? 'w' : '#b22234')) + R(0,0,13,10.8,'#3c3b6e') + [0,1,2,3].map(r => [0,1,2,3,4].map(c => D(1.8 + c * 2.35, 1.7 + r * 2.4, .5, 'w')).join('')).join(''),
+UY: H('w','#0038a8','w','#0038a8','w','#0038a8','w','#0038a8','w') + R(0,0,11,11,'w') + D(5.5,5.5,2.6,'#fcd116'),
+UZ: H('#0099b5:6','#ce1126:.4','w:5','#ce1126:.4','#1eb53a:6') + CR(4.4,3.4,2.4,'w') + S(8,2.3,.7,'w') + S(9.5,3.6,.7,'w') + S(8,4.9,.7,'w'),
+VA: V('#ffe000','w') + D(21.5,10,2.2,'#b8860b'),
+VC: V('#0072c6','#fcd116:2','#009e60') + P('12,7 14,9 12,11 10,9','#009e60') + P('18,7 20,9 18,11 16,9','#009e60') + P('15,10.5 17,12.5 15,14.5 13,12.5','#009e60'),
+VE: H('#ffcc00','#00247d','#cf142b') + [...Array(8).keys()].map(i => { const a = (200 + i * 20) * Math.PI / 180; return S((15 + 6.5 * Math.cos(a)).toFixed(2), (14.5 + 6 * Math.sin(a)).toFixed(2), .75, 'w'); }).join(''),
+VG: R(0,0,30,20,'#012169') + UJ(0,0,15,10) + SH(19,4.5,8,9,'#6cb86a','#c9a227'),
+VI: R(0,0,30,20,'w') + A('M15 4L20 8L18 14L15 16L12 14L10 8Z','#f7c600') + R(6.5,8,2,5,'#2a5bb0') + R(21.5,8,2,5,'#2a5bb0'),
+VN: R(0,0,30,20,'#da251d') + S(15,10.6,6,'#ffff00'),
+VU: H('#d21034','#009543') + P('0,0 18,10 0,20','#fdce12') + P('0,1.8 14,10 0,18.2','k') + L('M0 10H30','#fdce12',1.8),
+WS: R(0,0,30,20,'#ce1126') + R(0,0,15,10.7,'#002b7f') + S(4,5.5,1.4,'w') + S(8,3,1.1,'w') + S(11.5,6,1.1,'w') + S(8,8.3,1.1,'w') + S(7.3,5.4,.9,'w'),
+XK: R(0,0,30,20,'#244aa5') + A('M8.5 13Q9.5 8.5 14 7.5Q18 6.5 21 9.5Q22.5 12.5 19 13.5Q14 14.5 8.5 13Z','#d0a650') + [[7,4],[10.5,3],[15,2.6],[19.5,3],[23,4]].map(([x,y]) => S(x,y,1.2,'w')).join(''),
+YE: H('#ce1126','w','k'),
+ZA: R(0,0,30,10,'#e03c31') + R(0,10,30,10,'#001489') + L('M0 2.5L10.5 10L0 17.5M10.5 10H30','w',6.6) + L('M0 2.5L10.5 10L0 17.5M10.5 10H30','#007749',4) + P('0,3.2 8,10 0,16.8','#ffb81c') + P('0,5.3 5.4,10 0,14.7','k'),
+ZM: R(0,0,30,20,'#198a00') + R(20,10,3.3,10,'#de2010') + R(23.3,10,3.3,10,'k') + R(26.6,10,3.4,10,'#ef7d00') + D(24.5,4.5,2.2,'#ef7d00'),
+ZW: H('#319208','#ffd200','#de2010','k','#de2010','#ffd200','#319208') + P('0,0 13,10 0,20','k') + P('0,1.4 11.4,10 0,18.6','w') + S(4.2,10,2.5,'#de2010'),
+};
+
+const COUNTRIES = [["AD","Andorra"],["AE","United Arab Emirates"],["AF","Afghanistan"],["AG","Antigua & Barbuda"],["AI","Anguilla"],["AL","Albania"],["AM","Armenia"],["AO","Angola"],["AQ","Antarctica"],["AR","Argentina"],["AS","American Samoa"],["AT","Austria"],["AU","Australia"],["AW","Aruba"],["AX","Åland Islands"],["AZ","Azerbaijan"],["BA","Bosnia & Herzegovina"],["BB","Barbados"],["BD","Bangladesh"],["BE","Belgium"],["BF","Burkina Faso"],["BG","Bulgaria"],["BH","Bahrain"],["BI","Burundi"],["BJ","Benin"],["BM","Bermuda"],["BN","Brunei"],["BO","Bolivia"],["BR","Brazil"],["BS","Bahamas"],["BT","Bhutan"],["BW","Botswana"],["BY","Belarus"],["BZ","Belize"],["CA","Canada"],["CC","Cocos (Keeling) Islands"],["CD","Congo (DRC)"],["CF","Central African Republic"],["CG","Congo (Republic)"],["CH","Switzerland"],["CI","Côte d'Ivoire"],["CK","Cook Islands"],["CL","Chile"],["CM","Cameroon"],["CN","China"],["CO","Colombia"],["CR","Costa Rica"],["CU","Cuba"],["CV","Cape Verde"],["CW","Curaçao"],["CX","Christmas Island"],["CY","Cyprus"],["CZ","Czechia"],["DE","Germany"],["DJ","Djibouti"],["DK","Denmark"],["DM","Dominica"],["DO","Dominican Republic"],["DZ","Algeria"],["EC","Ecuador"],["EE","Estonia"],["EG","Egypt"],["EH","Western Sahara"],["ER","Eritrea"],["ES","Spain"],["ET","Ethiopia"],["FI","Finland"],["FJ","Fiji"],["FK","Falkland Islands"],["FM","Micronesia"],["FO","Faroe Islands"],["FR","France"],["GA","Gabon"],["GB","United Kingdom"],["GD","Grenada"],["GE","Georgia"],["GG","Guernsey"],["GH","Ghana"],["GI","Gibraltar"],["GL","Greenland"],["GM","Gambia"],["GN","Guinea"],["GQ","Equatorial Guinea"],["GR","Greece"],["GS","South Georgia & S. Sandwich Is."],["GT","Guatemala"],["GU","Guam"],["GW","Guinea-Bissau"],["GY","Guyana"],["HK","Hong Kong"],["HN","Honduras"],["HR","Croatia"],["HT","Haiti"],["HU","Hungary"],["ID","Indonesia"],["IE","Ireland"],["IL","Israel"],["IM","Isle of Man"],["IN","India"],["IO","British Indian Ocean Territory"],["IQ","Iraq"],["IR","Iran"],["IS","Iceland"],["IT","Italy"],["JE","Jersey"],["JM","Jamaica"],["JO","Jordan"],["JP","Japan"],["KE","Kenya"],["KG","Kyrgyzstan"],["KH","Cambodia"],["KI","Kiribati"],["KM","Comoros"],["KN","Saint Kitts & Nevis"],["KP","North Korea"],["KR","South Korea"],["KW","Kuwait"],["KY","Cayman Islands"],["KZ","Kazakhstan"],["LA","Laos"],["LB","Lebanon"],["LC","Saint Lucia"],["LI","Liechtenstein"],["LK","Sri Lanka"],["LR","Liberia"],["LS","Lesotho"],["LT","Lithuania"],["LU","Luxembourg"],["LV","Latvia"],["LY","Libya"],["MA","Morocco"],["MC","Monaco"],["MD","Moldova"],["ME","Montenegro"],["MG","Madagascar"],["MH","Marshall Islands"],["MK","North Macedonia"],["ML","Mali"],["MM","Myanmar (Burma)"],["MN","Mongolia"],["MO","Macao"],["MP","Northern Mariana Islands"],["MR","Mauritania"],["MS","Montserrat"],["MT","Malta"],["MU","Mauritius"],["MV","Maldives"],["MW","Malawi"],["MX","Mexico"],["MY","Malaysia"],["MZ","Mozambique"],["NA","Namibia"],["NC","New Caledonia"],["NE","Niger"],["NF","Norfolk Island"],["NG","Nigeria"],["NI","Nicaragua"],["NL","Netherlands"],["NO","Norway"],["NP","Nepal"],["NR","Nauru"],["NU","Niue"],["NZ","New Zealand"],["OM","Oman"],["PA","Panama"],["PE","Peru"],["PF","French Polynesia"],["PG","Papua New Guinea"],["PH","Philippines"],["PK","Pakistan"],["PL","Poland"],["PN","Pitcairn Islands"],["PR","Puerto Rico"],["PS","Palestine"],["PT","Portugal"],["PW","Palau"],["PY","Paraguay"],["QA","Qatar"],["RO","Romania"],["RS","Serbia"],["RU","Russia"],["RW","Rwanda"],["SA","Saudi Arabia"],["SB","Solomon Islands"],["SC","Seychelles"],["SD","Sudan"],["SE","Sweden"],["SG","Singapore"],["SH","Saint Helena"],["SI","Slovenia"],["SK","Slovakia"],["SL","Sierra Leone"],["SM","San Marino"],["SN","Senegal"],["SO","Somalia"],["SR","Suriname"],["SS","South Sudan"],["ST","São Tomé & Príncipe"],["SV","El Salvador"],["SX","Sint Maarten"],["SY","Syria"],["SZ","Eswatini"],["TC","Turks & Caicos Islands"],["TD","Chad"],["TF","French Southern Territories"],["TG","Togo"],["TH","Thailand"],["TJ","Tajikistan"],["TK","Tokelau"],["TL","Timor-Leste"],["TM","Turkmenistan"],["TN","Tunisia"],["TO","Tonga"],["TR","Turkey"],["TT","Trinidad & Tobago"],["TV","Tuvalu"],["TW","Taiwan"],["TZ","Tanzania"],["UA","Ukraine"],["UG","Uganda"],["US","United States"],["UY","Uruguay"],["UZ","Uzbekistan"],["VA","Vatican City"],["VC","Saint Vincent & Grenadines"],["VE","Venezuela"],["VG","British Virgin Islands"],["VI","U.S. Virgin Islands"],["VN","Vietnam"],["VU","Vanuatu"],["WS","Samoa"],["YE","Yemen"],["ZA","South Africa"],["ZM","Zambia"],["ZW","Zimbabwe"],["XK","Kosovo"]];
+const FLAG_ALIASES = {"GB":"uk britain england scotland wales","US":"usa america","AE":"uae emirates","CD":"drc zaire","CZ":"czech","MM":"burma","SZ":"swaziland","MK":"macedonia","CV":"cabo verde","TR":"turkiye","CI":"ivory coast","TL":"east timor","KP":"dprk","KR":"korea","VA":"holy see","NL":"holland","MO":"macau","FK":"malvinas","BN":"darussalam","LA":"lao","PS":"gaza west bank"};
+const FLAG_NAME = Object.fromEntries(COUNTRIES);
+const COUNTRIES_SORTED = COUNTRIES.slice().sort((a, b) => a[1].localeCompare(b[1], 'en'));
+const _flagCache = new Map();
+function countryFlagSVG(code) {
+  let s = _flagCache.get(code);
+  if (!s) {
+    s = `<svg class="flag" viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true">${FD[code]}<rect width="30" height="20" fill="none" stroke="rgba(0,0,0,.4)" stroke-width=".7"/></svg>`;
+    _flagCache.set(code, s);
+  }
+  return s;
+}
+
+
+// ======================================================================
+// 5b) LEGACY FLAGS — 196 pattern inline-SVG battle flags (no emoji needed)
 // ======================================================================
 const PALETTES = [
   ['#c8102e', '#ffffff', '#003f87'], ['#009246', '#ffffff', '#ce2b37'], ['#111111', '#dd0000', '#ffce00'],
@@ -607,7 +922,7 @@ function starPts(cx, cy, r) {
   }
   return pts.join(' ');
 }
-function flagSVG(id) {
+function legacyFlagSVG(id) {
   const f = FLAGS[((Number(id) || 0) % FLAGS.length + FLAGS.length) % FLAGS.length];
   const [a, b, c] = f.c;
   let s = '';
@@ -629,6 +944,11 @@ function flagSVG(id) {
   }
   return `<svg class="flag" viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true">${s}<rect width="30" height="20" fill="none" stroke="rgba(0,0,0,.4)" stroke-width=".7"/></svg>`;
 }
+// Country flags are stored as an ISO-style code string ("US"); older accounts keep their numeric pattern flag.
+function flagSVG(id) {
+  if (typeof id === 'string' && FD[id]) return countryFlagSVG(id);
+  return legacyFlagSVG(id);
+}
 const HEART_PATH = 'M12 21s-7.4-4.6-9.9-9.3C.5 8.6 2.2 4.4 6 4.1c2.2-.2 3.9 1 6 3.2 2.1-2.2 3.8-3.4 6-3.2 3.8.3 5.5 4.5 3.9 7.6C19.4 16.4 12 21 12 21z';
 function heartsHTML(hp, max = START_HP) {
   let h = '';
@@ -642,7 +962,8 @@ function heartsHTML(hp, max = START_HP) {
 const state = {
   configured: false, db: null, offset: 0, connected: false,
   players: {}, playersLoaded: false, game: null, gameLoaded: false, logs: [],
-  session: null, me: null,          // me = { pid }
+  session: null, me: null,          // me = EFFECTIVE player { pid } (the impersonated one while the host is controlling a puppet)
+  realMe: null, imp: null, loginPicker: null,   // realMe = the signed-in account; imp = pid being controlled via Admin Panel
   selected: false, target: null,    // board selection
   logFilter: 'all', busy: false, adminEl: null
 };
@@ -918,25 +1239,33 @@ async function login(evt) {
     const pinHash = await sha(`ttt-pin:${pid}:${pin}`);
     const snap = await get(ref(state.db, `${ROOT}/players/${pid}`));
     if (snap.exists()) {
+      if (snap.val().dummy) return toast('That name belongs to a dummy test player. Please pick another name.', 'error');
       if (snap.val().pinHash !== pinHash) return toast('That name is already taken and the PIN does not match.', 'error');
       saveSession(pid, pinHash, snap.val());
       toast(`Welcome back, ${snap.val().name}!`, 'ok');
       return;
     }
-    let taken = false, created = null;
+    const flag = state.loginPicker && state.loginPicker.value;
+    if (!flag || !FD[flag]) {
+      if (state.loginPicker) state.loginPicker.open();
+      return toast('Pick your battle flag first. Use the search box to find your country.', 'error');
+    }
+    let taken = false, flagTaken = false, created = null;
     const res = await runTransaction(ref(state.db, ROOT + '/players'), ps => {
       ps = ps || {};
-      taken = false; created = null;
+      taken = false; flagTaken = false; created = null;
       if (ps[pid]) { taken = true; return; }
-      const used = new Set(Object.values(ps).map(p => p && p.flag));
-      const free = [];
-      for (let i = 0; i < FLAGS.length; i++) if (!used.has(i)) free.push(i);
-      const flag = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * FLAGS.length);
+      if (Object.values(ps).some(p => p && p.flag === flag)) { flagTaken = true; return; }
       created = { name, pinHash, flag, joinedAt: serverNow() };
       ps[pid] = created;
       return ps;
     }, { applyLocally: false });
     if (taken) return toast('Someone just enlisted with that name. Pick another, or use their PIN.', 'error');
+    if (flagTaken) {
+      toast('Another player just claimed that flag. Please choose a different one.', 'error');
+      state.loginPicker.set(null); state.loginPicker.open();
+      return;
+    }
     if (!res.committed) return toast('Could not create your account — please try again.', 'error');
     saveSession(pid, pinHash, created);
     toast(`Enlisted! You've been issued a battle flag, ${name}.`, 'ok');
@@ -954,22 +1283,113 @@ function saveSession(pid, pinHash, record) {
   validateSession();
 }
 function logout() {
-  state.session = null; state.me = null; state.selected = false; state.target = null;
+  state.session = null; state.me = null; state.realMe = null; state.imp = null; saveImp();
+  state.selected = false; state.target = null;
   try { localStorage.removeItem('ttt_session'); } catch (_) {}
   renderAll();
 }
+function saveImp() {
+  try { if (state.imp) sessionStorage.setItem('ttt_imp', state.imp); else sessionStorage.removeItem('ttt_imp'); } catch (_) {}
+}
+// state.me is always the EFFECTIVE player: the puppet while impersonating, otherwise the signed-in account.
 function validateSession() {
   const s = state.session;
-  if (!s || !state.playersLoaded) { state.me = null; renderAll(); return; }
-  const p = state.players[s.pid];
-  if (p && p.pinHash === s.pinHash) {
-    state.me = { pid: s.pid };
-  } else {
-    if (state.me) toast('Your account was removed by the host. Please sign in again.', 'warn');
-    state.session = null; state.me = null;
-    try { localStorage.removeItem('ttt_session'); } catch (_) {}
+  if (!state.playersLoaded) { state.me = null; state.realMe = null; renderAll(); return; }
+  let real = null;
+  if (s) {
+    const p = state.players[s.pid];
+    if (p && p.pinHash === s.pinHash) real = { pid: s.pid };
+    else {
+      if (state.realMe) toast('Your account was removed by the host. Please sign in again.', 'warn');
+      state.session = null;
+      try { localStorage.removeItem('ttt_session'); } catch (_) {}
+    }
   }
+  state.realMe = real;
+  if (state.imp && !state.players[state.imp]) { state.imp = null; saveImp(); toast('The player you were controlling no longer exists.', 'warn'); }
+  state.me = state.imp ? { pid: state.imp } : real;
   renderAll();
+}
+function setImpersonation(pid) {
+  pid = pid || null;
+  if (pid && state.realMe && pid === state.realMe.pid) pid = null;
+  state.imp = pid; saveImp();
+  state.selected = false; state.target = null;
+  validateSession();
+  if (pid) { const p = state.players[pid]; toast(`Now controlling ${p ? p.name : pid}.`, 'ok'); }
+  else toast('Switched back to your own account.', 'ok');
+}
+
+// ======================================================================
+// 10b) SEARCHABLE FLAG PICKER (custom dropdown: live filter, flags shown, taken flags disabled)
+// ======================================================================
+const flagPickers = new Set();
+function flagClaims(exceptPid) {
+  const m = {};
+  for (const [pid, p] of Object.entries(state.players || {})) if (p && typeof p.flag === 'string' && pid !== exceptPid) m[p.flag] = p.name;
+  return m;
+}
+function mountFlagPicker(host, { initial = null, inline = false, getExcept = () => null, onChange = null } = {}) {
+  host.classList.add('fp'); host.classList.toggle('inline', inline);
+  host.innerHTML = `${inline ? '' : '<button type="button" class="fp-btn"></button>'}<div class="fp-pop"${inline ? '' : ' hidden'}><input class="fp-search" type="text" placeholder="Search countries &amp; territories…" autocomplete="off" spellcheck="false"><div class="fp-list" role="listbox"></div><div class="fp-foot"></div></div>`;
+  const btn = $('.fp-btn', host), pop = $('.fp-pop', host), search = $('.fp-search', host), list = $('.fp-list', host), foot = $('.fp-foot', host);
+  let sel = initial;
+  const api = {
+    host,
+    get value() { return sel; },
+    set(v) { sel = v; paintBtn(); if (!pop.hidden) paintList(); },
+    refresh() { if (!pop.hidden) paintList(); },
+    dim(b) { host.classList.toggle('dim', !!b); },
+    open() { if (inline) return; pop.hidden = false; search.value = ''; paintList(); setTimeout(() => search.focus(), 0); },
+    close() { if (!inline) pop.hidden = true; }
+  };
+  function paintBtn() {
+    if (!btn) return;
+    btn.innerHTML = sel && FD[sel] ? `${flagSVG(sel)}<span>${esc(FLAG_NAME[sel])}</span><i>▾</i>` : '<span class="muted">Choose your flag…</span><i>▾</i>';
+  }
+  function matches() {
+    const q = search.value.trim().toLowerCase();
+    if (!q) return COUNTRIES_SORTED;
+    return COUNTRIES_SORTED.filter(([c, n]) => n.toLowerCase().includes(q) || c.toLowerCase() === q || (FLAG_ALIASES[c] || '').includes(q));
+  }
+  function paintList() {
+    const claims = flagClaims(getExcept()), rows = matches(), top = list.scrollTop;
+    list.innerHTML = rows.length
+      ? rows.map(([c, n]) => { const by = claims[c]; return `<div class="fp-row${by !== undefined ? ' taken' : ''}${c === sel ? ' on' : ''}" role="option" data-c="${c}">${flagSVG(c)}<span class="fp-n">${esc(n)}</span>${by !== undefined ? `<span class="fp-t">taken by ${esc(by)}</span>` : ''}</div>`; }).join('')
+      : '<div class="muted small" style="padding:10px">No matching country or territory.</div>';
+    list.scrollTop = top;
+    foot.textContent = `${rows.length} shown · ${COUNTRIES.length - Object.keys(claims).length} of ${COUNTRIES.length} flags available`;
+  }
+  function choose(c) {
+    if (flagClaims(getExcept())[c] !== undefined) { toast('That flag is already taken by another player.', 'error', 2500); return; }
+    sel = c; paintBtn(); api.close();
+    if (inline) paintList();
+    if (onChange) onChange(c);
+  }
+  if (btn) btn.addEventListener('click', () => { if (pop.hidden) api.open(); else api.close(); });
+  list.addEventListener('click', e => { const row = e.target.closest('.fp-row'); if (row) choose(row.dataset.c); });
+  search.addEventListener('input', paintList);
+  search.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {            // never submit the surrounding form from the search box
+      e.preventDefault();
+      const claims = flagClaims(getExcept()), first = matches().find(([c]) => claims[c] === undefined);
+      if (first) choose(first[0]);
+    } else if (e.key === 'Escape') { e.stopPropagation(); api.close(); }
+  });
+  paintBtn(); if (inline) paintList();
+  flagPickers.add(api);
+  return api;
+}
+function refreshPickers() {
+  for (const pk of [...flagPickers]) { if (!pk.host.isConnected) flagPickers.delete(pk); else pk.refresh(); }
+}
+function updateLoginHint() {
+  const hint = $('#flagHint'), pk = state.loginPicker;
+  if (!hint || !pk) return;
+  const pid = slug($('#inName').value || ''), p = pid.length >= 2 ? state.players[pid] : null;
+  if (p && p.dummy) { hint.textContent = '(that name belongs to a dummy player)'; pk.dim(false); }
+  else if (p) { hint.textContent = '(existing account: just enter your PIN)'; pk.dim(true); }
+  else { hint.textContent = ''; pk.dim(false); }
 }
 
 // ======================================================================
@@ -1058,6 +1478,11 @@ function adminHTML() {
   const status = !g || g.status === 'lobby' ? `Lobby — ${nPlayers} player${nPlayers === 1 ? '' : 's'} enlisted.`
     : g.status === 'active' ? `Round ${g.round || 1} in progress — ${aliveUnits(g).length} tank(s) alive.`
     : `Round ${g.round || 1} is over. Start a new game or reset.`;
+  const impOptions = Object.entries(state.players || {}).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name))).map(([pid, p]) => {
+    const u = g && g.units && g.units[pid];
+    const tag = [p.dummy ? 'dummy' : '', state.realMe && pid === state.realMe.pid ? 'you' : '', u ? (u.alive ? 'alive' : 'eliminated') : ''].filter(Boolean).join(', ');
+    return `<option value="${esc(pid)}" ${pid === state.imp ? 'selected' : ''}>${esc(p.name)}${tag ? ` (${tag})` : ''}</option>`;
+  }).join('');
   return `<div class="mhead"><h2>Admin Panel</h2><button class="x" data-close>×</button></div>
     <p class="muted small">${esc(status)}</p>
     <div class="adm-sec"><h4>GAME SETTINGS ${active ? '<span class="pill warn">LOCKED DURING GAME</span>' : ''}</h4>
@@ -1074,6 +1499,12 @@ function adminHTML() {
         <button class="btn danger" id="admReset">Reset Game</button>
       </div>
     </div>
+    <div class="adm-sec"><h4>TESTING TOOLS</h4>
+      <div class="adm-btns"><button class="btn" id="admDummy">Spawn Dummy Player</button></div>
+      <p class="mini-note">Adds a fake player with a random name and flag. In a running game it also lands on a random open square.</p>
+      <label>Impersonate / Control Player<select id="selImp"><option value="">— My own account —</option>${impOptions}</select></label>
+      <p class="mini-note">Move, shoot, upgrade range, gift AP and cast jury votes as the selected player. A banner lets you switch back.</p>
+    </div>
     <div class="adm-sec"><h4>TOOLS</h4>
       <div class="adm-btns">
         <button class="btn ghost" id="admDbg">Debug Console</button>
@@ -1086,21 +1517,23 @@ function showAdminPanel() {
   const ov = openModal(adminHTML());
   state.adminEl = ov;
   ov.addEventListener('change', e => {
-    if (e.target.id === 'selGrid' || e.target.id === 'selInt') saveSettings();
+    if (e.target.id === 'selGrid' || e.target.id === 'selInt') { const sel = e.target; saveSettings(); sel.blur(); }
+    else if (e.target.id === 'selImp') { const v = e.target.value; e.target.blur(); setImpersonation(v); }
   });
   ov.addEventListener('click', e => {
     const id = e.target.closest('button') && e.target.closest('button').id;
     if (id === 'admStart') startGame();
     else if (id === 'admGrant') grantAll();
     else if (id === 'admReset') resetGame();
+    else if (id === 'admDummy') spawnDummy();
     else if (id === 'admDbg') { closeModal(ov); window.TTTDebug.toggle(true); }
     else if (id === 'admLock') { try { sessionStorage.removeItem('ttt_admin'); } catch (_) {} closeModal(ov); toast('Admin Panel locked.', 'info'); }
   });
 }
 function renderAdmin() {
   if (!state.adminEl) return;
-  const m = state.adminEl.querySelector('.modal');
-  if (m) m.innerHTML = adminHTML();
+  const m = state.adminEl.querySelector('.modal'), ae = document.activeElement;
+  if (m && !(ae && ae.tagName === 'SELECT' && m.contains(ae))) m.innerHTML = adminHTML();   // don't yank an open dropdown
 }
 
 async function saveSettings() {
@@ -1138,6 +1571,49 @@ function spawnPositions(n, N) {
   return cells.slice(0, n);
 }
 
+const DUMMY_A = ['Iron', 'Red', 'Steel', 'Rogue', 'Dusty', 'Lucky', 'Swift', 'Grim', 'Brave', 'Sly', 'Mighty', 'Ghost', 'Rusty', 'Bold'];
+const DUMMY_B = ['Wolf', 'Falcon', 'Viper', 'Badger', 'Otter', 'Bison', 'Cobra', 'Raven', 'Lynx', 'Hornet', 'Tiger', 'Moose', 'Shark', 'Fox'];
+const pickOne = a => a[Math.floor(Math.random() * a.length)];
+
+// Adds a fake player (random name + random unclaimed flag). If a game is running it is also placed on a random open square.
+function spawnDummy() {
+  return act(async () => {
+    let created = null, pid = null, noFlag = false;
+    for (let i = 0; i < 8 && !pid; i++) {
+      const name = pickOne(DUMMY_A) + ' ' + pickOne(DUMMY_B), id = slug(name);
+      const res = await runTransaction(ref(state.db, ROOT + '/players'), ps => {
+        ps = ps || {}; created = null; noFlag = false;
+        if (ps[id]) return;
+        const used = new Set(Object.values(ps).map(p => p && p.flag));
+        const free = COUNTRIES.filter(c => !used.has(c[0]));
+        if (!free.length) { noFlag = true; return; }
+        created = { name, pinHash: 'dummy', flag: pickOne(free)[0], joinedAt: serverNow(), dummy: true };
+        ps[id] = created;
+        return ps;
+      }, { applyLocally: false });
+      if (noFlag) fail('Every flag is already taken, so there is none left for a dummy player.');
+      if (res.committed && created) pid = id;
+    }
+    if (!pid) fail('Could not find a free dummy name. Please try again.');
+    const dname = created.name, dflag = created.flag;
+    let placed = null;
+    if (state.game && state.game.status === 'active') {
+      placed = await gameTx((g, now) => {
+        if (g.status !== 'active' || (g.units && g.units[pid])) return null;
+        const N = settingsOf(g).grid, open = [];
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!unitAt(g, x, y)) open.push([x, y]);
+        if (!open.length) fail('The grid is full. There is no open square for a dummy player.');
+        const [x, y] = pickOne(open);
+        g.units = g.units || {};
+        g.units[pid] = { name: dname, flag: dflag, x, y, hp: START_HP, ap: START_AP, range: START_RANGE, ticks: dueTicks(g, now), alive: true };
+        return { x, y };
+      });
+    }
+    await addLog('system', placed ? `Dummy tank ${dname} deployed at ${coord(placed.x, placed.y)}.` : `Dummy player ${dname} enlisted in the lobby.`);
+    toast(placed ? `Dummy ${dname} deployed at ${coord(placed.x, placed.y)}.` : `Dummy ${dname} added to the lobby.`, 'ok');
+  }, 'Spawn dummy');
+}
+
 async function startGame() {
   const players = Object.entries(state.players || {}).filter(([, p]) => p && p.name);
   if (players.length < 2) return toast('Need at least 2 enlisted players to start.', 'error');
@@ -1154,7 +1630,7 @@ async function startGame() {
       const pos = spawnPositions(players.length, s.grid);
       const units = {};
       shuffle(players.slice()).forEach(([pid, p], i) => {
-        units[pid] = { name: p.name, flag: Number(p.flag) || 0, x: pos[i][0], y: pos[i][1], hp: START_HP, ap: START_AP, range: START_RANGE, ticks: 0, alive: true };
+        units[pid] = { name: p.name, flag: (p.flag === undefined || p.flag === null) ? 0 : p.flag, x: pos[i][0], y: pos[i][1], hp: START_HP, ap: START_AP, range: START_RANGE, ticks: 0, alive: true };
       });
       round = (g.round || 0) + 1; grid = s.grid;
       return { status: 'active', round, settings: { grid: s.grid, interval: s.interval }, units, jury: { resolved: 0 } };
@@ -1209,6 +1685,9 @@ function renderAll() {
   if (!state.configured) return;
   if (!state.playersLoaded || !state.gameLoaded) { showScreen('loading'); return; }
   showScreen(state.me ? 'game' : 'login');
+  renderImpBanner();
+  updateLoginHint();
+  refreshPickers();
   renderUserbox();
   renderHud();
   if (state.me) { renderBanner(); renderBoard(); renderMe(); renderTarget(); renderRoster(); renderLog(); }
@@ -1219,7 +1698,16 @@ function renderUserbox() {
   const box = $('#userbox');
   if (!state.me) { box.innerHTML = ''; return; }
   const p = state.players[state.me.pid] || {};
-  box.innerHTML = `${flagSVG(p.flag)}<b>${esc(p.name)}</b><button class="btn sm ghost" id="btnLogout">Sign out</button>`;
+  box.innerHTML = `${flagSVG(p.flag)}<b>${esc(p.name)}</b>${state.imp ? '<span class="pill">CONTROLLED</span>' : ''}<button class="btn sm ghost" id="btnLogout">Sign out</button>`;
+}
+
+function renderImpBanner() {
+  const el = $('#impBanner');
+  if (!state.imp || !state.players[state.imp]) { el.hidden = true; el.innerHTML = ''; return; }
+  const p = state.players[state.imp];
+  const back = state.realMe && state.players[state.realMe.pid] ? state.players[state.realMe.pid].name : 'my own account';
+  el.hidden = false;
+  el.innerHTML = `<div class="imp-banner">${flagSVG(p.flag)}<div class="grow"><b>Controlling ${esc(p.name)}</b> ${p.dummy ? '<span class="pill">DUMMY</span>' : ''}<div class="muted small">Every action you take (move, shoot, gift, upgrade, jury vote) is made as this player.</div></div><button class="btn sm primary" id="btnImpBack">Switch back to ${esc(back)}</button></div>`;
 }
 
 function renderHud() {
@@ -1308,8 +1796,31 @@ function renderLobby() {
     <h2>AWAITING ORDERS</h2>
     <p class="muted">${ps.length} recruit${ps.length === 1 ? '' : 's'} in the lobby. The host will start the game from the Admin Panel.<br>
     Next battlefield: <b>${s.grid}×${s.grid}</b> · +1 AP every <b>${intervalLabel(s.interval)}</b></p>
-    <div class="lobby-grid">${ps.map(([pid, p]) => `<div class="lobby-p ${state.me && pid === state.me.pid ? 'me' : ''}">${flagSVG(p.flag)}<b>${esc(p.name)}</b>${state.me && pid === state.me.pid ? '<span class="pill live">YOU</span>' : ''}</div>`).join('')}</div>
+    <div class="lobby-grid">${ps.map(([pid, p]) => `<div class="lobby-p ${state.me && pid === state.me.pid ? 'me' : ''}">${flagSVG(p.flag)}<b>${esc(p.name)}</b>${state.me && pid === state.me.pid ? '<span class="pill live">YOU</span>' : ''}${p.dummy ? '<span class="pill">DUMMY</span>' : ''}${state.me && pid === state.me.pid ? '<button class="btn sm" data-chflag>Change flag</button>' : ''}</div>`).join('')}</div>
   </div>`;
+}
+
+function openFlagModal() {
+  if (!state.me) return;
+  if (state.game && state.game.status === 'active') return toast('Flags can only be changed in the lobby, before the game starts.', 'error');
+  const pid = state.me.pid, cur = (state.players[pid] || {}).flag;
+  const ov = openModal(`<div class="mhead"><h2>Change Flag</h2><button class="x" data-close>×</button></div><p class="muted small">Pick a new flag. Flags held by other players are greyed out.</p><div id="chFlagPick"></div>`);
+  mountFlagPicker($('#chFlagPick', ov), { initial: typeof cur === 'string' ? cur : null, inline: true, getExcept: () => pid, onChange: async c => {
+    try {
+      let clash = false;
+      const res = await runTransaction(ref(state.db, ROOT + '/players'), ps => {
+        clash = false;
+        if (!ps || !ps[pid]) return ps;
+        if (Object.entries(ps).some(([k, p]) => k !== pid && p && p.flag === c)) { clash = true; return; }
+        ps[pid].flag = c;
+        return ps;
+      }, { applyLocally: false });
+      if (clash) { toast('Another player just took that flag. Please choose a different one.', 'error'); refreshPickers(); return; }
+      if (!res.committed) { toast('Flag was not changed. Please try again.', 'error'); return; }
+      closeModal(ov);
+      toast(`Flag changed to ${FLAG_NAME[c]}.`, 'ok');
+    } catch (e) { handleErr(e, 'Change flag'); }
+  } });
 }
 
 function renderMe() {
@@ -1462,7 +1973,10 @@ function bindUI() {
   $('#inPin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
   $('#btnAdmin').addEventListener('click', openAdmin);
   $('#board').addEventListener('click', onBoardClick);
+  state.loginPicker = mountFlagPicker($('#flagPick'));
+  $('#inName').addEventListener('input', updateLoginHint);
   document.addEventListener('click', e => {
+    for (const pk of [...flagPickers]) { if (!pk.host.isConnected) flagPickers.delete(pk); else if (e.target.isConnected && !pk.host.contains(e.target)) pk.close(); }   // detached target = list was repainted mid-click, not an outside click
     const b = e.target.closest('button');
     if (!b) {
       const row = e.target.closest('.r-row');
@@ -1473,6 +1987,8 @@ function bindUI() {
       return;
     }
     if (b.id === 'btnLogout') logout();
+    else if (b.id === 'btnImpBack') setImpersonation(null);
+    else if (b.dataset.chflag !== undefined) openFlagModal();
     else if (b.id === 'btnSel') { state.selected = !state.selected; renderAll(); }
     else if (b.id === 'btnUpg') doUpgrade();
     else if (b.id === 'btnShoot' && state.target) doShoot(state.target);
@@ -1538,6 +2054,7 @@ async function boot() {
   window.__TTT_BOOTED = true;
 
   try { const s = JSON.parse(localStorage.getItem('ttt_session') || 'null'); if (s && s.pid && s.pinHash) state.session = s; } catch (_) {}
+  try { const i = sessionStorage.getItem('ttt_imp'); if (i) state.imp = i; } catch (_) {}
 
   const listenErr = what => e => { handleErr(e, 'Listening to ' + what); $('#bootMsg').textContent = 'Could not read game data: ' + friendlyError(e); };
 
