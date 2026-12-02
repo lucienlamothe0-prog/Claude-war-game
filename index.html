@@ -161,13 +161,13 @@ button{font:inherit}
 .mono{font-family:var(--mono)}
 
 /* ---------- Top bar ---------- */
-.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:10px;flex-wrap:wrap;
   padding:10px 18px;background:rgba(9,13,18,.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:15px;white-space:nowrap}
 .brand svg{width:28px;height:28px}
 .brand small{display:block;font-weight:500;letter-spacing:.2em;font-size:9.5px;color:var(--accent)}
 .hud{display:flex;gap:8px;flex-wrap:wrap;flex:1}
-.hud-item{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-width:92px}
+.hud-item{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 9px;min-width:0}
 .hud-item .hl{display:block;font-size:9.5px;letter-spacing:.16em;color:var(--muted)}
 .hud-item .hv{font-family:var(--mono);font-size:13px;font-weight:600}
 .userbox{display:flex;align-items:center;gap:8px}
@@ -212,8 +212,8 @@ main{position:relative;z-index:1;padding:18px}
 .setup-card ol li{margin:8px 0}
 .setup-card pre{background:#070b10;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-family:var(--mono);font-size:12.5px;color:#bfe9d4}
 .setup-card code{font-family:var(--mono);color:var(--accent)}
-#screen-game{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;align-items:start}
-@media (max-width:1000px){#screen-game{grid-template-columns:1fr}}
+#screen-game{display:grid;grid-template-columns:auto minmax(0,1fr) 370px;gap:18px;align-items:start}
+@media (max-width:1000px){#screen-game{grid-template-columns:1fr}.chat-col,.chat-col.collapsed{width:auto !important;position:static !important}}
 .panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
 .panel h3{margin:0 0 10px;font-size:11px;letter-spacing:.2em;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px;justify-content:space-between}
 
@@ -399,6 +399,51 @@ main{position:relative;z-index:1;padding:18px}
 .imp-banner .flag{width:36px;height:24px;border-radius:3px}
 .imp-banner .grow{flex:1;min-width:200px}
 .mini-note{font-size:12px;color:var(--muted);margin:6px 0 0}
+/* ---------- Fog of War ---------- */
+#board{position:relative}
+.cell.fog-haze::before,.cell.fog-deep::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1}
+.cell.fog-haze::before{background:rgba(128,146,166,.20);box-shadow:inset 0 0 6px rgba(190,205,220,.12)}
+.cell.fog-deep::before{background:radial-gradient(circle at 35% 30%,rgba(150,166,184,.34),rgba(62,74,88,.78) 75%)}
+.cell.fog-deep.alt::before{background:radial-gradient(circle at 65% 70%,rgba(150,166,184,.30),rgba(58,70,84,.80) 75%)}
+.blob{position:relative;z-index:2;width:62%;height:62%;opacity:.85}
+.blob svg{width:100%;height:100%;fill:#97a3b0}
+.lg-haze{background:rgba(128,146,166,.45)}
+.lg-fog{background:radial-gradient(circle at 35% 30%,#8f9bab,#3e4a58)}
+/* ---------- Admin Omniscient view ---------- */
+.rng-outlines{position:absolute;left:2px;top:2px;width:calc(100% - 4px);height:calc(100% - 4px);pointer-events:none;overflow:hidden;z-index:3}
+.rgb{position:absolute;top:1px;left:2px;font-family:var(--mono);font-size:clamp(8px,calc(var(--cell)*.15),11px);font-weight:700;color:var(--blue);text-shadow:0 1px 2px #000}
+.omni-btn.on{background:var(--violet);border-color:var(--violet);color:#160b2b}
+/* ---------- Chat drawer ---------- */
+.chat-col{width:290px;position:sticky;top:76px;z-index:2}
+.chat-col.collapsed{width:46px}
+.chat-panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;height:calc(100vh - 112px);min-height:380px;max-height:820px;overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:6px;padding:10px 10px;border-bottom:1px solid var(--line);min-height:50px}
+.chat-head>b{font-size:11px;letter-spacing:.2em;color:var(--muted);flex:1}
+.ch-title{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cbadge{display:inline-block;background:var(--red);color:#fff;border-radius:99px;padding:0 7px;font:700 11px var(--mono);min-width:18px;text-align:center;line-height:18px}
+.chat-body{flex:1;overflow:auto;padding:8px}
+.chat-room{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.chat-room:hover{background:#0f1822;border-color:var(--line)}
+.chat-room .flag{width:28px;height:19px;border-radius:2px;flex:none}
+.cr-name{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cr-sub{font-size:11px;color:var(--muted);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gicon{width:28px;height:19px;border-radius:4px;background:#1d2b3a;color:var(--blue);display:flex;align-items:center;justify-content:center;font:700 10px var(--mono);flex:none}
+.msgs{flex:1;overflow:auto;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.msg{background:#0b1118;border:1px solid var(--line);border-radius:8px;padding:6px 8px;max-width:92%;align-self:flex-start}
+.msg.mine{align-self:flex-end;background:#10241b;border-color:rgba(61,220,151,.35)}
+.msg .mh{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:baseline}
+.msg .mh b{color:var(--text)}
+.msg .mt{white-space:pre-wrap;word-break:break-word;font-size:13px;margin-top:2px}
+.chat-input{display:flex;gap:6px;padding:8px;border-top:1px solid var(--line)}
+.chat-input input{margin:0;padding:8px 10px;font-size:14px}
+.chat-tab{width:46px;min-height:150px;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
+.chat-tab:hover{border-color:#3e5670}
+.chat-tab .vt{writing-mode:vertical-rl;font:700 11px var(--mono);letter-spacing:.25em;color:var(--muted)}
+label.pick-row{display:flex;align-items:center;gap:8px;padding:5px 4px;font-size:13px;color:var(--text);margin:0;cursor:pointer;letter-spacing:0;border-radius:6px}
+label.pick-row:hover{background:#0f1822}
+label.pick-row input{width:auto;margin:0;accent-color:var(--accent)}
+label.pick-row .flag{width:26px;height:17px;border-radius:2px;flex:none}
+.k-chat{border-left-color:#2fc6d6} .k-chat .lk{color:#2fc6d6}
 .tg{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--text);margin:9px 0 0;letter-spacing:0;cursor:pointer}
 .tg input{width:auto;margin:2px 0 0;flex:none;accent-color:var(--accent)}
 .tg small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
@@ -435,6 +480,8 @@ main{position:relative;z-index:1;padding:18px}
     <div class="hud-item"><span class="hl">GRID</span><span class="hv" id="hudGrid">—</span></div>
   </div>
   <div class="userbox" id="userbox"></div>
+  <button class="btn sm" id="btnChatTop" title="Show or hide the chat drawer">Chat <span class="cbadge" id="chatBadgeTop" hidden>0</span></button>
+  <button class="btn sm omni-btn" id="btnOmni" hidden title="Admin-only: see everything">Admin View: Omniscient (OFF)</button>
   <button class="btn sm" id="btnAdmin" title="Host controls">Admin Panel</button>
   <span class="conn" id="conn" title="Disconnected"></span>
 </header>
@@ -490,6 +537,7 @@ main{position:relative;z-index:1;padding:18px}
 
   <!-- Game -->
   <section id="screen-game" hidden>
+    <aside class="chat-col" id="chatCol"></aside>
     <div class="board-col">
       <div id="banner"></div>
       <div id="boardWrap">
@@ -501,6 +549,8 @@ main{position:relative;z-index:1;padding:18px}
         <span><i class="lg-range"></i>Your range</span>
         <span><i class="lg-target"></i>Enemy in range</span>
         <span id="lgThreat"><i class="lg-threat"></i>Target's range</span>
+        <span id="lgHaze" hidden><i class="lg-haze"></i>Haze (range +1)</span>
+        <span id="lgFog" hidden><i class="lg-fog"></i>Deep fog</span>
       </div>
     </div>
     <aside class="side-col">
@@ -556,7 +606,7 @@ const ACTION_COST = 1, UPGRADE_COST = 2;
 const GIFT_REQUIRES_RANGE = false;           // spec: gift to ANY living player
 const GRID_SIZES = [11, 13, 15, 17, 19];
 const TZ = 'America/Detroit';                // AP drop times are wall-clock Eastern Time (DST handled)
-const DEFAULT_SETTINGS = { grid: 13, startAp: START_AP, publicAp: true, showRange: true, announceApLost: true, publicCombat: true, drops: ['12:00', '15:30'] };
+const DEFAULT_SETTINGS = { grid: 13, startAp: START_AP, publicAp: true, showRange: true, announceApLost: true, publicCombat: true, publicJury: true, publicDiplomacy: true, fog: false, publicElims: true, drops: ['12:00', '15:30'] };
 
 // ======================================================================
 // 3) SMALL HELPERS
@@ -1016,7 +1066,9 @@ const state = {
   session: null, me: null,          // me = EFFECTIVE player { pid } (the impersonated one while the host is controlling a puppet)
   realMe: null, imp: null, loginPicker: null,   // realMe = the signed-in account; imp = pid being controlled via Admin Panel
   selected: false, target: null,    // board selection
-  logFilter: 'all', busy: false, adminEl: null, rosterEl: null
+  logFilter: 'all', busy: false, adminEl: null, rosterEl: null,
+  adminUnlocked: false, omni: false,   // Admin View: Omniscient
+  chat: { rooms: {}, msgs: {}, read: {}, subs: {}, sentRead: {}, view: 'list', open: null, collapsed: false }
 };
 let ref, get, set, update, remove, push, onValue, runTransaction, serverTimestamp, query, limitToLast;
 
@@ -1032,16 +1084,44 @@ function settingsOf(g) {
   s.drops = normDrops(s.drops);
   s.startAp = Math.min(5, Math.max(0, Math.round(Number(s.startAp))));
   if (!isFinite(s.startAp)) s.startAp = START_AP;
-  for (const k of ['publicAp', 'showRange', 'announceApLost', 'publicCombat']) s[k] = s[k] !== false;
+  for (const k of ['publicAp', 'showRange', 'announceApLost', 'publicCombat', 'publicJury', 'publicDiplomacy', 'publicElims']) s[k] = s[k] !== false;
+  s.fog = s.fog === true;
   delete s.interval;                                     // old interval-timer setting, no longer used
   return s;
 }
 const lobbyGrid = s => GRID_SIZES.includes(s.grid) ? s.grid : DEFAULT_SETTINGS.grid;
 // What the current (effective) player may see about another player
 const isMe = pid => !!(state.me && pid === state.me.pid);
-const seeAp = pid => isMe(pid) || settingsOf(state.game).publicAp;
-const seeRange = pid => isMe(pid) || settingsOf(state.game).showRange;
-const seeHp = pid => isMe(pid) || settingsOf(state.game).publicCombat;
+// Admin View: Omniscient — only while the Admin Panel is unlocked in this browser
+const omniOn = () => !!(state.omni && state.adminUnlocked);
+const seeAp = pid => omniOn() || isMe(pid) || settingsOf(state.game).publicAp;
+const seeRange = pid => omniOn() || isMe(pid) || settingsOf(state.game).showRange;
+const seeHp = pid => omniOn() || isMe(pid) || settingsOf(state.game).publicCombat;
+
+// ---- Fog of War: two vision tiers built from the exact inRange() shape ----
+function fogActive(g) { return !!(g && g.status === 'active' && g.units && settingsOf(g).fog) && !omniOn(); }
+// null = no fog for this viewer; {blind} = sees nothing (spectator); {x,y,R} = living player's vision
+function vision(g) {
+  if (!fogActive(g)) return null;
+  const u = myUnit();
+  if (u && (Number(u.hp) || 0) <= 0) return null;          // jurors (hp <= 0) see the whole board
+  if (!u || !u.alive) return { blind: true };              // mid-game spectators see nothing
+  return { x: u.x, y: u.y, R: u.range };
+}
+// 0 = clear (inside range R), 1 = haze ring (inside R+1 only), 2 = deep fog
+function fogTier(vis, x, y) {
+  if (!vis) return 0;
+  if (vis.blind) return 2;
+  const dx = x - vis.x, dy = y - vis.y;
+  if ((dx === 0 && dy === 0) || inRange(dx, dy, vis.R)) return 0;
+  return inRange(dx, dy, vis.R + 1) ? 1 : 2;
+}
+// Fog ON + Public Eliminations OFF: living players get no alive/dead information
+function hideElims(g) {
+  if (omniOn() || !g || g.status !== 'active') return false;
+  const s = settingsOf(g);
+  return !!(s.fog && !s.publicElims) && !canSeeJuryLogs();
+}
 const gameRef = () => ref(state.db, ROOT + '/game');
 function myUnit() { const g = state.game; return (g && g.units && state.me) ? g.units[state.me.pid] || null : null; }
 function aliveUnits(g) { return Object.entries((g && g.units) || {}).filter(([, u]) => u && u.alive); }
@@ -1082,7 +1162,7 @@ function juryTally(g) {
 //    loads the page; the transaction guarantees only one client pays them out.
 // ======================================================================
 function applyScheduled(g, now) {
-  const res = { drops: [], jury: [], migrated: false };
+  const res = { drops: [], jury: [], migrated: false, publicJury: settingsOf(g).publicJury };
   if (!g || g.status !== 'active') return res;
   if (typeof g.lastProcessedDrop !== 'number') {
     if (typeof g.startedAt !== 'number') return res;      // start anchor not written yet
@@ -1142,7 +1222,7 @@ function logSched(sched) {
   if (sched.migrated) addLog('system', `AP now drops at fixed daily times (${settingsOf(state.game).drops.join(' & ')} ET)`);
   for (const d of sched.drops) {
     addLog('system', `AP drop: +1 AP to ${d.n} living player${d.n === 1 ? '' : 's'}`, d.t);
-    for (const j of sched.jury) if (j.t === d.t) addLog('jury', `Jury awarded +${j.ap} AP to ${j.name} (${j.votes} votes)`, d.t);
+    for (const j of sched.jury) if (j.t === d.t) addLog('jury', `Jury awarded +${j.ap} AP to ${j.name} (${j.votes} votes)`, d.t, sched.publicJury === false ? { juryOnly: true } : null);   // Public Jury Results OFF: jurors only
   }
 }
 
@@ -1179,9 +1259,9 @@ function doMove(dir) {
       if (nx < 0 || ny < 0 || nx >= N || ny >= N) fail("You can't move off the board.");
       if (unitAt(g, nx, ny)) fail('That square is occupied.');
       u.ap -= ACTION_COST; u.x = nx; u.y = ny;
-      return { name: u.name, x: nx, y: ny };
+      return { name: u.name, x: nx, y: ny, fog: settingsOf(g).fog };
     });
-    addLog('move', `${r.name} moved to ${coord(r.x, r.y)}`);
+    if (!r.fog) addLog('move', `${r.name} moved to ${coord(r.x, r.y)}`);   // never logged under Fog of War
   }, 'Move');
 }
 
@@ -1197,7 +1277,7 @@ function doShoot(targetPid) {
       u.ap -= ACTION_COST;
       t.hp = Math.max(0, (t.hp || 0) - 1);
       const s = settingsOf(g);
-      const out = { shooter: u.name, target: t.name, killed: false, lostAp: 0, winner: null, pub: s.publicCombat, ann: s.announceApLost };
+      const out = { shooter: u.name, target: t.name, killed: false, lostAp: 0, winner: null, pub: s.publicCombat, ann: s.announceApLost, secretElim: s.fog && !s.publicElims };
       if (t.hp === 0) {
         out.killed = true; out.lostAp = t.ap || 0;
         t.alive = false; t.ap = 0;                   // victim's leftover AP is lost
@@ -1212,7 +1292,7 @@ function doShoot(targetPid) {
     });
     if (r.pub) await addLog('battle', `${r.shooter} attacked ${r.target} (-1 HP)`);   // attacks stay secret when Public Combat is OFF
     if (r.killed) {
-      await addLog('battle', `${r.target} was eliminated${r.ann ? ` (lost ${r.lostAp} AP)` : ''}`);
+      await addLog('battle', `${r.target} was eliminated${r.ann ? ` (lost ${r.lostAp} AP)` : ''}`, null, r.secretElim ? { juryOnly: true } : null);   // Fog + Public Eliminations OFF: jurors only
       toast(`${r.target} was eliminated.`, 'ok');
       if (r.winner) await addLog('system', `${r.winner} wins the game`);
     } else {
@@ -1231,9 +1311,10 @@ function doGift(targetPid) {
       if ((u.ap || 0) < ACTION_COST) fail('Not enough AP to gift (costs 1 AP).');
       if (GIFT_REQUIRES_RANGE && !inRange(t.x - u.x, t.y - u.y, u.range)) fail(`${t.name} is out of range for gifting.`);
       u.ap -= ACTION_COST; t.ap = (t.ap || 0) + 1;
-      return { from: u.name, to: t.name };
+      return { from: u.name, to: t.name, fromPid: state.me.pid, toPid: targetPid, priv: !settingsOf(g).publicDiplomacy };
     });
-    await addLog('diplo', `${r.from} gifted 1 AP to ${r.to}`);
+    // Public Diplomacy OFF: only the sender and recipient (aud) see the gift line
+    await addLog('diplo', `${r.from} gifted 1 AP to ${r.to}`, null, r.priv ? { aud: { [r.fromPid]: true, [r.toPid]: true } } : null);
     toast(`Gifted 1 AP to ${r.to}.`, 'ok', 2200);
   }, 'Gift AP');
 }
@@ -1361,6 +1442,7 @@ function saveSession(pid, pinHash, record) {
 }
 function logout() {
   state.session = null; state.me = null; state.realMe = null; state.imp = null; saveImp();
+  Object.assign(state.chat, { view: 'list', open: null });
   state.selected = false; state.target = null;
   try { localStorage.removeItem('ttt_session'); } catch (_) {}
   renderAll();
@@ -1392,6 +1474,7 @@ function setImpersonation(pid) {
   if (pid && state.realMe && pid === state.realMe.pid) pid = null;
   state.imp = pid; saveImp();
   state.selected = false; state.target = null;
+  Object.assign(state.chat, { view: 'list', open: null });
   validateSession();
   if (pid) { const p = state.players[pid]; toast(`Now controlling ${p ? p.name : pid}.`, 'ok'); }
   else toast('Switched back to your own account.', 'ok');
@@ -1515,7 +1598,7 @@ async function openAdmin() {
   catch (e) { return handleErr(e, 'Admin'); }
   let cached = null;
   try { cached = sessionStorage.getItem('ttt_admin'); } catch (_) {}
-  if (passHash && cached === passHash) return showAdminPanel();
+  if (passHash && cached === passHash) { setAdminUnlocked(true); return showAdminPanel(); }
   const first = !passHash;
   const ov = openModal(`<div class="mhead"><h2>${first ? 'Set Host Password' : 'Host Login'}</h2><button class="x" data-close>×</button></div>
     <p class="muted">${first ? 'No host password exists yet. The password you set now protects all host controls on every device. It is stored only as a hash in Firebase.' : 'Enter the host password to open the Admin Panel.'}</p>
@@ -1544,6 +1627,7 @@ async function openAdmin() {
         toast('Admin Panel unlocked.', 'ok');
       }
       closeModal(ov);
+      setAdminUnlocked(true);
       showAdminPanel();
     } catch (err) { handleErr(err, 'Admin password'); }
   });
@@ -1576,6 +1660,10 @@ function adminHTML() {
       ${tg('tgRange', s.showRange, 'Show Player Range', 'ON: everyone sees range values and can preview other players\' range. OFF: only your own range.')}
       ${tg('tgLost', s.announceApLost, 'Announce AP Lost on Elimination', 'ON: the log shows how much unspent AP an eliminated player lost.')}
       ${tg('tgCombat', s.publicCombat, 'Public Combat &amp; Health', 'ON: everyone sees all HP and attacks are logged. OFF: players only see their own HP and attacks stay out of the log.')}
+      ${tg('tgJuryPub', s.publicJury, 'Public Jury Results', 'ON: everyone sees the "Jury awarded…" lines after each AP drop. OFF: only jurors see them.')}
+      ${tg('tgDiplo', s.publicDiplomacy, 'Public Diplomacy', 'ON: AP gifts appear in the public log. OFF: only the sender and recipient see the gift line.')}
+      ${tg('tgFog', s.fog, 'Fog of War', 'Living players only see inside their range, with a haze ring one step further and deep fog beyond. Moves are never logged. Jurors see everything.')}
+      <div id="elimWrap" ${s.fog ? '' : 'hidden'}>${tg('tgElims', s.publicElims, 'Public Eliminations', 'ON: everyone sees eliminations. OFF: living players see no elimination lines in the log and no alive/dead status in the roster.')}</div>
     </div>
     <div class="adm-sec"><h4>AP DROP SCHEDULE · AMERICA/DETROIT (ET)</h4>
       <div class="row2">
@@ -1584,6 +1672,10 @@ function adminHTML() {
       </div>
       <div class="adm-btns" style="margin-top:10px"><button class="btn" id="admDrops">Save Drop Times</button></div>
       <p class="mini-note">24-hour Eastern Time. At each time every living player gets +1 AP and the jury ballot is counted. You can change this before or during a game; any drop already due is paid out first.</p>
+    </div>
+    <div class="adm-sec"><h4>ADMIN VIEW</h4>
+      <div class="adm-btns"><button class="btn omni-btn ${omniOn() ? 'on' : ''}" id="admOmni">Admin View: Omniscient (${omniOn() ? 'ON' : 'OFF'})</button></div>
+      <p class="mini-note">ON (this browser only): no fog, every player's HP, AP and range outline on the board, and an unfiltered log including private gifts, hidden jury results and eliminations, jury votes and pings from every chat.</p>
     </div>
     <div class="adm-sec"><h4>CONTROLS</h4>
       <div class="adm-btns">
@@ -1606,13 +1698,14 @@ function adminHTML() {
       </div>
     </div>`;
 }
-const SETTING_IDS = ['selGrid', 'inStartAp', 'tgAp', 'tgRange', 'tgLost', 'tgCombat'];
+const SETTING_IDS = ['selGrid', 'inStartAp', 'tgAp', 'tgRange', 'tgLost', 'tgCombat', 'tgJuryPub', 'tgDiplo', 'tgFog', 'tgElims'];
 function showAdminPanel() {
   if (state.adminEl) { renderAdmin(); return; }
   const ov = openModal(adminHTML(), { focus: false });
   state.adminEl = ov;
   ov.addEventListener('change', e => {
     const id = e.target.id;
+    if (id === 'tgFog') { const w = ov.querySelector('#elimWrap'); if (w) w.hidden = !e.target.checked; }   // Public Eliminations only shown with Fog ON
     if (SETTING_IDS.includes(id)) { saveSettings(); if (id !== 'inStartAp') e.target.blur(); }
     else if (id === 'selImp') { const v = e.target.value; e.target.blur(); setImpersonation(v); }
   });
@@ -1627,9 +1720,29 @@ function showAdminPanel() {
     else if (id === 'admDummy') spawnDummy();
     else if (id === 'admDrops') saveDrops();
     else if (id === 'admRoster') openRosterModal();
+    else if (id === 'admOmni') toggleOmni();
     else if (id === 'admDbg') { closeModal(ov); window.TTTDebug.toggle(true); }
-    else if (id === 'admLock') { try { sessionStorage.removeItem('ttt_admin'); } catch (_) {} closeModal(ov); if (state.rosterEl) closeModal(state.rosterEl); toast('Admin Panel locked.', 'info'); }
+    else if (id === 'admLock') { try { sessionStorage.removeItem('ttt_admin'); } catch (_) {} closeModal(ov); if (state.rosterEl) closeModal(state.rosterEl); setAdminUnlocked(false); toast('Admin Panel locked.', 'info'); }
   });
+}
+// ---- Admin View: Omniscient ----
+function setAdminUnlocked(on) {
+  state.adminUnlocked = !!on;
+  if (!on && state.omni) { state.omni = false; try { sessionStorage.removeItem('ttt_omni'); } catch (_) {} }
+  syncChatSubs(); renderAll(); renderChat(true);
+}
+function toggleOmni() {
+  if (!state.adminUnlocked) return toast('Unlock the Admin Panel first.', 'error');
+  state.omni = !state.omni;
+  try { if (state.omni) sessionStorage.setItem('ttt_omni', '1'); else sessionStorage.removeItem('ttt_omni'); } catch (_) {}
+  toast(state.omni ? 'Admin View: Omniscient ON. You now see everything.' : 'Admin View: Omniscient OFF.', 'ok');
+  syncChatSubs(); renderAll();
+}
+function renderOmniBtn() {
+  const b = $('#btnOmni'); if (!b) return;
+  b.hidden = !state.adminUnlocked;
+  b.classList.toggle('on', omniOn());
+  b.textContent = `Admin View: Omniscient (${omniOn() ? 'ON' : 'OFF'})`;
 }
 function renderAdmin() {
   if (!state.adminEl) return;
@@ -1676,7 +1789,8 @@ async function saveSettings() {
     q('inStartAp').value = startAp;
     toast('Starting AP must be a whole number from 0 to 5.', 'warn');
   }
-  const patch = { grid: Number(q('selGrid').value), startAp, publicAp: q('tgAp').checked, showRange: q('tgRange').checked, announceApLost: q('tgLost').checked, publicCombat: q('tgCombat').checked };
+  const patch = { grid: Number(q('selGrid').value), startAp, publicAp: q('tgAp').checked, showRange: q('tgRange').checked, announceApLost: q('tgLost').checked, publicCombat: q('tgCombat').checked,
+    publicJury: q('tgJuryPub').checked, publicDiplomacy: q('tgDiplo').checked, fog: q('tgFog').checked, publicElims: q('tgElims').checked };
   try {
     let blocked = false;
     const res = await runTransaction(gameRef(), g => {
@@ -1782,10 +1896,10 @@ function spawnDummy() {
         const [x, y] = pickOne(open);
         g.units = g.units || {};
         g.units[pid] = { name: dname, flag: dflag, x, y, hp: START_HP, ap: settingsOf(g).startAp, range: START_RANGE, alive: true };
-        return { x, y };
+        return { x, y, fog: settingsOf(g).fog };
       });
     }
-    await addLog('system', placed ? `Dummy player ${dname} joined at ${coord(placed.x, placed.y)}` : `Dummy player ${dname} joined the lobby`);
+    await addLog('system', placed ? (placed.fog ? `Dummy player ${dname} joined the game` : `Dummy player ${dname} joined at ${coord(placed.x, placed.y)}`) : `Dummy player ${dname} joined the lobby`);
     toast(placed ? `Dummy ${dname} placed at ${coord(placed.x, placed.y)}.` : `Dummy ${dname} added to the lobby.`, 'ok');
   }, 'Spawn dummy');
 }
@@ -1838,7 +1952,7 @@ async function grantAll() {
 async function resetGame() {
   const { ok, checked } = await confirmBox({
     title: 'Reset Game?', danger: true, ok: 'Reset Game',
-    body: 'This ends the current game, clears the board and the battle log, and returns everyone to the lobby. Settings are kept.',
+    body: 'This ends the current game, clears the board, the battle log and all chats, and returns everyone to the lobby. Settings are kept.',
     checkbox: 'Also remove ALL player accounts (everyone must enlist again)'
   });
   if (!ok) return;
@@ -1846,6 +1960,7 @@ async function resetGame() {
     const g = state.game || {};
     await set(gameRef(), { status: 'lobby', round: g.round || 0, settings: settingsOf(g) });
     await remove(ref(state.db, ROOT + '/log'));
+    await remove(ref(state.db, ROOT + '/chats'));                 // chats belong to the match
     if (checked) await remove(ref(state.db, ROOT + '/players'));
     state.selected = false; state.target = null;
     await addLog('system', checked ? 'The host reset the game and cleared all accounts' : 'The host reset the game');
@@ -1869,7 +1984,10 @@ function renderAll() {
   refreshPickers();
   renderUserbox();
   renderHud();
+  renderOmniBtn();
+  syncChatSubs();
   if (state.me) { renderBanner(); renderBoard(); renderMe(); renderTarget(); renderRoster(); renderLog(); }
+  renderChat();
   renderAdmin();
   renderAdminRoster();
 }
@@ -1926,6 +2044,15 @@ function sizeBoard(N) {
   $('#board').classList.toggle('compact', cell < 46);
 }
 
+// Omniscient range outlines: polygon of the exact inRange() shape, in cell units
+function rangePoly(x, y, R) {
+  const a = R - 1, L = x - a, T = y - a, Rt = x + a + 1, B = y + a + 1;
+  return [[L, T], [x, T], [x, T - 1], [x + 1, T - 1], [x + 1, T], [Rt, T], [Rt, y], [Rt + 1, y], [Rt + 1, y + 1], [Rt, y + 1], [Rt, B],
+    [x + 1, B], [x + 1, B + 1], [x, B + 1], [x, B], [L, B], [L, y + 1], [L - 1, y + 1], [L - 1, y], [L, y]].map(p => p.join(',')).join(' ');
+}
+function unitHue(pid) { let h = 0; for (const c of String(pid)) h = (h * 31 + c.charCodeAt(0)) % 360; return `hsl(${h},85%,62%)`; }
+const BLOB = '<div class="blob"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.6"/><path d="M3 22c0-5.4 4-8.6 9-8.6s9 3.2 9 8.6z"/></svg></div>';
+
 function renderBoard() {
   const g = state.game, board = $('#board'), lobby = $('#lobbyView');
   const inPlay = g && (g.status === 'active' || g.status === 'over') && g.units;
@@ -1937,15 +2064,19 @@ function renderBoard() {
   for (const [pid, u] of aliveUnits(g)) occ[u.x + ',' + u.y] = pid;
   const mine = myUnit();
   const live = g.status === 'active';
+  const omni = omniOn(), vis = vision(g);       // vis = null when this viewer has no fog
   const showMine = live && mine && mine.alive && state.selected;
   const tgt = live && state.target && g.units[state.target] && g.units[state.target].alive ? g.units[state.target] : null;
-  const showTgtRange = !!tgt && seeRange(state.target);   // range preview of other players only when Show Player Range is ON
-  $('#lgThreat').hidden = !settingsOf(g).showRange;
+  const showTgtRange = !!tgt && seeRange(state.target) && fogTier(vis, tgt.x, tgt.y) === 0;   // no range preview of players hidden by fog
+  $('#lgThreat').hidden = !(settingsOf(g).showRange || omni);
+  $('#lgHaze').hidden = !vis || !!vis.blind; $('#lgFog').hidden = !vis;
   let html = '';
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const cls = ['cell'];
     if ((x + y) % 2) cls.push('alt');
-    const pid = occ[x + ',' + y];
+    const tier = fogTier(vis, x, y);
+    if (tier === 1) cls.push('fog-haze'); else if (tier === 2) cls.push('fog-deep');
+    let pid = occ[x + ',' + y];
     if (showMine) {
       const dx = x - mine.x, dy = y - mine.y;
       if (inRange(dx, dy, mine.range)) cls.push('in-range');
@@ -1953,6 +2084,11 @@ function renderBoard() {
     }
     if (tgt && showTgtRange && pid !== state.target && inRange(x - tgt.x, y - tgt.y, tgt.range)) cls.push('threat');
     let inner = '', title = coord(x, y);
+    if (pid && tier > 0 && !isMe(pid)) {
+      // Haze ring: anonymous silhouette only. Deep fog: nothing at all.
+      if (tier === 1) { inner = BLOB; title = coord(x, y) + ' · unknown player'; }
+      pid = null;
+    }
     if (pid) {
       const u = g.units[pid];
       cls.push('has-unit');
@@ -1961,9 +2097,13 @@ function renderBoard() {
       if (pid === state.target) cls.push('targeted');
       const ap = effAp(g, u, now), sHp = seeHp(pid), sAp = seeAp(pid), sRg = seeRange(pid);
       title = [u.name, sHp ? `${u.hp} HP` : '', sAp ? `${ap} AP` : '', sRg ? `Range ${u.range}` : '', coord(x, y)].filter(Boolean).join(' · ');
-      inner = `<div class="unit">${flagSVG(u.flag)}<div class="uname">${esc(u.name)}</div>${sHp ? `<div class="uhp">${heartsHTML(u.hp)}</div>` : ''}${sAp ? `<span class="apb">${ap}</span>` : ''}</div>`;
+      inner = `<div class="unit"${omni ? ` style="box-shadow:inset 0 0 0 2px ${unitHue(pid)}"` : ''}>${flagSVG(u.flag)}<div class="uname">${esc(u.name)}</div>${sHp ? `<div class="uhp">${heartsHTML(u.hp)}</div>` : ''}${sAp ? `<span class="apb">${ap}</span>` : ''}${omni ? `<span class="rgb">R${u.range}</span>` : ''}</div>`;
     }
     html += `<div class="${cls.join(' ')}" data-x="${x}" data-y="${y}" title="${esc(title)}">${inner}</div>`;
+  }
+  if (omni) {   // Admin View: Omniscient draws every living player's range outline at once
+    html += `<svg class="rng-outlines" viewBox="0 0 ${N} ${N}" preserveAspectRatio="none" aria-hidden="true">${aliveUnits(g).map(([pid, u]) =>
+      `<polygon points="${rangePoly(u.x, u.y, u.range)}" fill="none" stroke="${unitHue(pid)}" stroke-width="2" stroke-opacity=".9" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
   }
   board.style.gridTemplateColumns = `repeat(${N}, var(--cell))`;
   board.innerHTML = html;
@@ -1976,7 +2116,7 @@ function renderLobby() {
     <div class="radar"></div>
     <h2>AWAITING ORDERS</h2>
     <p class="muted">${ps.length} recruit${ps.length === 1 ? '' : 's'} in the lobby. The host will start the game from the Admin Panel.<br>
-    Next game: <b>${lobbyGrid(s)}×${lobbyGrid(s)}</b> grid · start with <b>${s.startAp} AP</b> · +1 AP daily at <b>${esc(s.drops.join(' & '))} ET</b></p>
+    Next game: <b>${lobbyGrid(s)}×${lobbyGrid(s)}</b> grid · start with <b>${s.startAp} AP</b> · +1 AP daily at <b>${esc(s.drops.join(' & '))} ET</b>${s.fog ? ' · <b>Fog of War</b>' : ''}</p>
     <div class="lobby-grid">${ps.map(([pid, p]) => `<div class="lobby-p ${state.me && pid === state.me.pid ? 'me' : ''}">${flagSVG(p.flag)}<b>${esc(p.name)}</b>${state.me && pid === state.me.pid ? '<span class="pill live">YOU</span>' : ''}${p.dummy ? '<span class="pill">DUMMY</span>' : ''}${state.me && pid === state.me.pid ? '<button class="btn sm" data-chflag>Change flag</button>' : ''}</div>`).join('')}</div>
   </div>`;
 }
@@ -2087,7 +2227,7 @@ function renderTarget() {
   const giftOk = meAlive && ap >= 1 && (!GIFT_REQUIRES_RANGE || inR);
   el.innerHTML = `<h3>TARGET <button class="btn sm ghost" id="btnClearTgt">Clear</button></h3>
     <div class="tgt-row">${flagSVG(t.flag)}<div class="tgt-info"><b>${esc(t.name)}</b>${seeHp(state.target) ? `<div>${heartsHTML(t.hp)}</div>` : ''}</div>
-      <div class="r-meta">${[seeAp(state.target) ? `AP <b>${effAp(g, t, now)}</b>` : '', seeRange(state.target) ? `RNG ${t.range}` : ''].filter(Boolean).join(' · ')}<br>${coord(t.x, t.y)}</div></div>
+      <div class="r-meta">${[seeAp(state.target) ? `AP <b>${effAp(g, t, now)}</b>` : '', seeRange(state.target) ? `RNG ${t.range}` : ''].filter(Boolean).join(' · ')}<br>${fogTier(vision(g), t.x, t.y) === 0 ? coord(t.x, t.y) : '<span class="muted">position hidden by fog</span>'}</div></div>
     <div class="small" style="margin-top:8px">${meAlive ? (inR ? '<span class="rng-ok">● In your range</span>' : '<span class="rng-no">○ Out of your range</span>') : '<span class="muted">You are not an active player.</span>'}</div>
     <div class="tgt-btns">
       <button class="btn fire" id="btnShoot" ${meAlive && inR && ap >= 1 ? '' : 'disabled'}>Shoot · 1 AP</button>
@@ -2104,10 +2244,15 @@ function renderRoster() {
   }
   const mine = myUnit(), juror = !!(mine && !mine.alive && g.status === 'active');
   const tally = juror ? juryTally(g) : {};                 // secret ballot: only jurors see the live tally
-  const rows = Object.entries(g.units).sort((a, b) => (b[1].alive - a[1].alive) || ((seeHp(b[0]) ? b[1].hp : 0) - (seeHp(a[0]) ? a[1].hp : 0)) || a[1].name.localeCompare(b[1].name));
+  const hide = hideElims(g), vis = vision(g);               // Fog + Public Eliminations OFF: no alive/dead info
+  const rows = Object.entries(g.units).sort(hide ? ((a, b) => a[1].name.localeCompare(b[1].name))
+    : ((a, b) => (b[1].alive - a[1].alive) || ((seeHp(b[0]) ? b[1].hp : 0) - (seeHp(a[0]) ? a[1].hp : 0)) || a[1].name.localeCompare(b[1].name)));
   const aliveN = rows.filter(r => r[1].alive).length;
-  el.innerHTML = `<h3>ROSTER <span class="pill ${g.status === 'active' ? 'live' : ''}">${aliveN} / ${rows.length} ALIVE</span></h3>
+  el.innerHTML = `<h3>ROSTER <span class="pill ${g.status === 'active' ? 'live' : ''}">${hide ? `${rows.length} PLAYERS` : `${aliveN} / ${rows.length} ALIVE`}</span></h3>
     <div class="roster">${rows.map(([pid, u]) => {
+      if (hide && !isMe(pid) && !(u.alive && fogTier(vis, u.x, u.y) === 0)) {
+        return `<div class="r-row" data-pid="${esc(pid)}">${flagSVG(u.flag)}<span class="r-name">${esc(u.name)}</span><span class="r-meta muted">status unknown</span></div>`;
+      }
       const meta = [seeAp(pid) ? `AP <b>${effAp(g, u, now)}</b>` : '', seeRange(pid) ? `R${u.range}` : '', tally[pid] ? `<span style="color:var(--violet)">${tally[pid]}v</span>` : ''].filter(Boolean).join(' · ');
       return `<div class="r-row ${u.alive ? '' : 'dead'} ${isMe(pid) ? 'me' : ''} ${pid === state.target ? 'tg' : ''}" data-pid="${esc(pid)}">
       ${flagSVG(u.flag)}<span class="r-name">${esc(u.name)}${isMe(pid) ? ' <span class="muted small">(you)</span>' : ''}</span>
@@ -2116,8 +2261,8 @@ function renderRoster() {
     </div>`; }).join('')}</div>`;
 }
 
-const LOG_FILTERS = [['all', 'All'], ['battle', 'Battle'], ['diplo', 'Diplomacy'], ['jury', 'Jury'], ['move', 'Moves'], ['system', 'System']];
-const LOG_LABEL = { battle: 'BATTLE', diplo: 'DIPLO', jury: 'JURY', move: 'MOVE', system: 'SYSTEM' };
+const LOG_FILTERS = [['all', 'All'], ['battle', 'Battle'], ['diplo', 'Diplomacy'], ['jury', 'Jury'], ['chat', 'Chat'], ['move', 'Moves'], ['system', 'System']];
+const LOG_LABEL = { battle: 'BATTLE', diplo: 'DIPLO', jury: 'JURY', chat: 'CHAT', move: 'MOVE', system: 'SYSTEM' };
 function renderLogChips() {
   $('#logChips').innerHTML = LOG_FILTERS.map(([k, l]) => `<button class="chip ${state.logFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
 }
@@ -2127,15 +2272,221 @@ function canSeeJuryLogs() {
   const u = myUnit();
   return !!(u && (Number(u.hp) || 0) <= 0);
 }
+// Who may see a stored log line. Omniscient admin: everything, no filtering.
+function logVisible(l) {
+  if (omniOn()) return true;
+  if (l.juryOnly && !canSeeJuryLogs()) return false;                 // jury votes, private jury results, hidden eliminations
+  if (l.aud && !(state.me && l.aud[state.me.pid])) return false;    // private AP gifts: sender + recipient only
+  return true;
+}
+// Chat activity pings, built from chat data on this screen (never the message text, never written to /log)
+function chatPings() {
+  const out = [], omni = omniOn(), me = state.me && state.me.pid;
+  for (const [id, msgs] of Object.entries(state.chat.msgs)) {
+    const r = state.chat.rooms[id];
+    if (!r || !r.members) continue;
+    if (!omni && !(me && r.members[me])) continue;
+    for (const m of msgs) {
+      let label;
+      if (r.type === 'dm') {
+        const other = Object.keys(r.members).find(p => p !== m.from);
+        label = omni ? `${m.name} -> ${chatName(other, r)}` : m.name;
+      } else label = r.name || 'Group chat';
+      out.push({ t: m.t, k: 'chat', m: label });
+    }
+  }
+  return out;
+}
 function renderLog() {
   const el = $('#log');
   const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
-  const juror = canSeeJuryLogs();
-  const items = state.logs.filter(l => (!l.juryOnly || juror) && (state.logFilter === 'all' || l.k === state.logFilter));
+  const tn = l => (typeof l.t === 'number' ? l.t : Infinity);
+  const items = state.logs.filter(logVisible).concat(chatPings())
+    .filter(l => state.logFilter === 'all' || l.k === state.logFilter)
+    .map((l, i) => [l, i]).sort((a, b) => (tn(a[0]) - tn(b[0])) || (a[1] - b[1])).map(x => x[0]);
   el.innerHTML = items.length
     ? items.map(l => `<div class="log-item k-${esc(l.k)}"><span class="lt" title="${typeof l.t === 'number' ? esc(_tzDay.format(new Date(l.t)) + ' ET') : ''}">[${fmtLogTime(l.t)}]</span><span class="lk">${LOG_LABEL[l.k] || 'INFO'}</span><span class="lm">${esc(l.m)}</span></div>`).join('')
     : '<div class="log-empty">No reports yet.</div>';
   if (atBottom) el.scrollTop = el.scrollHeight;
+}
+
+// ======================================================================
+// 13c) CHAT — 1-on-1 DMs and named group chats, stored under /ttt/chats
+//      (rooms / msgs / read), fully separate from /ttt/game and /ttt/players.
+// ======================================================================
+const CHAT = ROOT + '/chats';
+function chatName(pid, r) {
+  const g = state.game;
+  return (state.players[pid] && state.players[pid].name) || (g && g.units && g.units[pid] && g.units[pid].name) || (r && r.names && r.names[pid]) || pid || '?';
+}
+function chatFlag(pid) {
+  const g = state.game;
+  return (state.players[pid] && state.players[pid].flag) ?? (g && g.units && g.units[pid] && g.units[pid].flag) ?? 0;
+}
+// "Everyone in the match": units in a running/finished game, otherwise everyone in the lobby
+function chatCandidates() {
+  const g = state.game;
+  if (g && g.units && g.status !== 'lobby') return Object.keys(g.units);
+  return Object.keys(state.players || {});
+}
+const canChat = () => !!(state.me && chatCandidates().includes(state.me.pid));
+function myRooms() {
+  if (!state.me) return [];
+  return Object.entries(state.chat.rooms).filter(([, r]) => r && r.members && r.members[state.me.pid])
+    .sort((a, b) => (b[1].last || b[1].at || 0) - (a[1].last || a[1].at || 0));
+}
+function roomTitle(r) {
+  if (r.type === 'dm') return chatName(Object.keys(r.members || {}).find(p => !isMe(p)), r);
+  return r.name || 'Group chat';
+}
+function unreadIn(id) {
+  if (!state.me) return 0;
+  const rd = ((state.chat.read[state.me.pid] || {})[id]) || 0;
+  return (state.chat.msgs[id] || []).filter(m => m.from !== state.me.pid && typeof m.t === 'number' && m.t > rd).length;
+}
+const unreadTotal = () => myRooms().reduce((n, [id]) => n + unreadIn(id), 0);
+
+// Listen to messages of every room I'm in (every room when Omniscient is ON)
+function syncChatSubs() {
+  if (!state.db) return;
+  const c = state.chat, me = state.me && state.me.pid, omni = omniOn();
+  const want = new Set(Object.entries(c.rooms).filter(([, r]) => r && r.members && (omni || (me && r.members[me]))).map(([id]) => id));
+  for (const id of Object.keys(c.subs)) if (!want.has(id)) { try { c.subs[id](); } catch (_) {} delete c.subs[id]; delete c.msgs[id]; }
+  for (const id of want) if (!c.subs[id]) {
+    try {
+      c.subs[id] = onValue(query(ref(state.db, CHAT + '/msgs/' + id), limitToLast(100)), snap => {
+        const arr = [];
+        snap.forEach(ch => { const v = ch.val(); if (v && typeof v.text === 'string') arr.push(v); });
+        c.msgs[id] = arr;
+        onChatData();
+      }, e => handleErr(e, 'Listening to chat'));
+    } catch (e) { handleErr(e, 'Chat'); }
+  }
+}
+function onChatData() {
+  markReadIfOpen();
+  renderChat();
+  if (state.me) renderLog();
+}
+function markReadIfOpen() {
+  const c = state.chat, id = c.open;
+  if (c.view !== 'room' || !id || c.collapsed || !state.me) return;
+  const r = c.rooms[id];
+  if (!r || !r.members || !r.members[state.me.pid]) return;
+  const last = Math.max(0, ...(c.msgs[id] || []).map(m => (typeof m.t === 'number' ? m.t : 0)));
+  const cur = ((c.read[state.me.pid] || {})[id]) || 0, key = state.me.pid + '/' + id;
+  if (last > cur && c.sentRead[key] !== last) {
+    c.sentRead[key] = last;
+    set(ref(state.db, `${CHAT}/read/${state.me.pid}/${id}`), last).catch(e => dbg('warn', 'Could not save chat read marker: ' + (e.message || e)));
+  }
+}
+function openRoom(id) { Object.assign(state.chat, { view: 'room', open: id, collapsed: false }); saveChatCollapsed(); renderChat(true); markReadIfOpen(); setTimeout(() => { const i = $('#chatText'); if (i) i.focus(); }, 30); }
+function chatView(v) { Object.assign(state.chat, { view: v, open: v === 'room' ? state.chat.open : null }); renderChat(true); }
+function saveChatCollapsed() { try { localStorage.setItem('ttt_chat_collapsed', state.chat.collapsed ? '1' : '0'); } catch (_) {} }
+function toggleChat(force) {
+  state.chat.collapsed = typeof force === 'boolean' ? !force : !state.chat.collapsed;
+  saveChatCollapsed(); renderChat(true); markReadIfOpen();
+  if (state.me) renderBoard();                    // board width changes with the drawer
+  if (!state.chat.collapsed) { const c = $('#chatCol'); if (c && window.innerWidth <= 1000) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+}
+
+async function startChat() {
+  if (!canChat()) return toast('Chat is open to players in this match.', 'error');
+  const me = state.me.pid;
+  const picks = [...document.querySelectorAll('#chatCol .chatPick:checked')].map(i => i.value).filter(p => p !== me);
+  const name = ($('#chatGroupName') ? $('#chatGroupName').value : '').trim().replace(/\s+/g, ' ').slice(0, 30);
+  if (!picks.length) return toast('Check at least one player.', 'error');
+  const names = { [me]: chatName(me) };
+  picks.forEach(p => { names[p] = chatName(p); });
+  try {
+    if (picks.length === 1 && !name) {                       // 1-on-1 DM: one room per pair of players
+      const id = 'dm_' + [me, picks[0]].sort().join('_');
+      if (!state.chat.rooms[id]) {
+        const room = { type: 'dm', members: { [me]: true, [picks[0]]: true }, names, by: me, at: serverNow() };
+        const res = await runTransaction(ref(state.db, `${CHAT}/rooms/${id}`), cur => cur ? undefined : room, { applyLocally: false });
+        state.chat.rooms[id] = (res.snapshot && res.snapshot.val()) || room;   // show it before the rooms listener catches up
+        syncChatSubs();
+      }
+      openRoom(id);
+    } else {
+      if (!name) return toast('Give your group chat a name.', 'error');
+      const members = { [me]: true }; picks.forEach(p => { members[p] = true; });
+      const r = await push(ref(state.db, CHAT + '/rooms'), { type: 'group', name, members, names, by: me, at: serverNow() });
+      state.chat.rooms[r.key] = { type: 'group', name, members, names, by: me, at: serverNow() };   // show it before the listener catches up
+      syncChatSubs();
+      openRoom(r.key);
+      toast(`Group chat "${name}" created.`, 'ok', 2200);
+    }
+  } catch (e) { handleErr(e, 'Start chat'); }
+}
+async function sendChat(text) {
+  const c = state.chat, id = c.open, r = c.rooms[id];
+  text = String(text || '').trim().slice(0, 500);
+  if (!text || !state.me || !r || !r.members || !r.members[state.me.pid]) return false;
+  try {
+    await push(ref(state.db, `${CHAT}/msgs/${id}`), { from: state.me.pid, name: chatName(state.me.pid), text, t: serverTimestamp() });
+    await set(ref(state.db, `${CHAT}/rooms/${id}/last`), serverTimestamp());
+    return true;
+  } catch (e) { handleErr(e, 'Send message'); return false; }
+}
+
+function renderChatBadges(total) {
+  const b = $('#chatBadgeTop');
+  if (b) { b.textContent = total; b.hidden = !total; }
+}
+function renderChat(force) {
+  const col = $('#chatCol'), c = state.chat;
+  if (!col) return;
+  if (!state.me) { col.innerHTML = ''; renderChatBadges(0); return; }
+  const total = unreadTotal();
+  renderChatBadges(total);
+  const badge = total ? `<span class="cbadge" title="Unread messages">${total}</span>` : '';
+  if (c.view === 'room' && !(c.rooms[c.open] && c.rooms[c.open].members && c.rooms[c.open].members[state.me.pid])) { c.view = 'list'; c.open = null; force = true; }
+  col.classList.toggle('collapsed', c.collapsed);
+  if (c.collapsed) { col.innerHTML = `<button class="chat-tab" id="chatExpand" title="Open chat">${badge}<span class="vt">CHAT</span></button>`; return; }
+  const key = c.view + '|' + (c.open || '');
+  let panel = col.querySelector('.chat-panel');
+  if (force || !panel || panel.dataset.key !== key) {
+    const main = c.view === 'room'
+      ? `<div class="msgs" id="chatMsgs"></div><form class="chat-input" id="chatForm" autocomplete="off"><input id="chatText" maxlength="500" placeholder="Message…" autocomplete="off"><button class="btn sm primary" type="submit">Send</button></form>`
+      : c.view === 'new' ? newChatHTML() : '<div class="chat-body" id="chatList"></div>';
+    col.innerHTML = `<div class="chat-panel"><div class="chat-head" id="chatHead"></div>${main}</div>`;
+    panel = col.querySelector('.chat-panel');
+    panel.dataset.key = key;
+  }
+  const collapseBtn = '<button class="btn sm ghost" id="chatCollapse" title="Hide chat">«</button>';
+  const head = $('#chatHead', col);
+  if (c.view === 'room') {
+    const r = c.rooms[c.open];
+    const members = Object.keys(r.members).map(p => chatName(p, r)).sort().join(', ');
+    head.innerHTML = `<button class="btn sm ghost" id="chatBack" title="All chats">‹</button><div class="ch-title">${esc(roomTitle(r))}<div class="cr-sub">${r.type === 'dm' ? 'Direct message' : esc(members)}</div></div>${badge}${collapseBtn}`;
+    const box = $('#chatMsgs', col), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+    const msgs = c.msgs[c.open] || [];
+    box.innerHTML = msgs.length ? msgs.map(m => `<div class="msg ${m.from === state.me.pid ? 'mine' : ''}"><div class="mh"><b>${esc(m.name || chatName(m.from, r))}</b><span class="mono">[${fmtLogTime(m.t)}]</span></div><div class="mt">${esc(m.text)}</div></div>`).join('')
+      : '<p class="muted small" style="text-align:center">No messages yet. Say hello!</p>';
+    if (atBottom || force) box.scrollTop = box.scrollHeight;
+  } else if (c.view === 'new') {
+    head.innerHTML = `<button class="btn sm ghost" id="chatBack" title="All chats">‹</button><b>NEW CHAT</b>${collapseBtn}`;
+  } else {
+    head.innerHTML = `<b>CHAT</b>${badge}<button class="btn sm" id="chatNew" ${canChat() ? '' : 'disabled'}>+ New</button>${collapseBtn}`;
+    const list = $('#chatList', col), rooms = myRooms();
+    list.innerHTML = !canChat() && !rooms.length ? '<p class="muted small">Chat is open to players in this match. You can join in next round.</p>'
+      : rooms.length ? rooms.map(([id, r]) => {
+          const n = unreadIn(id), other = r.type === 'dm' ? Object.keys(r.members).find(p => !isMe(p)) : null;
+          const sub = r.type === 'dm' ? 'Direct message' : `${Object.keys(r.members).length} members`;
+          return `<div class="chat-room" data-room="${esc(id)}">${r.type === 'dm' ? flagSVG(chatFlag(other)) : '<span class="gicon">GRP</span>'}<div style="flex:1;min-width:0"><div class="cr-name">${esc(roomTitle(r))}</div><div class="cr-sub">${sub}</div></div>${n ? `<span class="cbadge">${n}</span>` : ''}</div>`;
+        }).join('')
+      : '<p class="muted small">No chats yet. Press <b>+ New</b> to message another player or start a group chat.</p>';
+  }
+}
+function newChatHTML() {
+  const me = state.me.pid, g = state.game, hide = hideElims(g);
+  const cands = chatCandidates().filter(p => p !== me).sort((a, b) => chatName(a).localeCompare(chatName(b)));
+  const juror = p => !hide && g && g.status !== 'lobby' && g.units && g.units[p] && !g.units[p].alive;
+  return `<div class="chat-body"><p class="muted small" style="margin-top:0">Check one player for a direct message, or several (and add a name) for a group chat.</p>
+    ${cands.length ? cands.map(p => `<label class="pick-row"><input type="checkbox" class="chatPick" value="${esc(p)}">${flagSVG(chatFlag(p))}<span>${esc(chatName(p))}${juror(p) ? ' <span class="muted small">(juror)</span>' : ''}</span></label>`).join('') : '<p class="muted small">No other players yet.</p>'}
+    <label style="margin-top:12px">Group chat name (for 2+ players)<input id="chatGroupName" maxlength="30" placeholder="e.g. Secret Alliance" autocomplete="off"></label>
+    <div class="adm-btns" style="margin-top:10px"><button class="btn sm primary" id="chatCreate">Start Chat</button></div></div>`;
 }
 
 // ======================================================================
@@ -2145,7 +2496,9 @@ function onBoardClick(e) {
   const cell = e.target.closest('.cell');
   if (!cell || !state.game || state.game.status !== 'active') return;
   const x = Number(cell.dataset.x), y = Number(cell.dataset.y);
-  const g = state.game, pid = unitAt(g, x, y), mine = myUnit();
+  const g = state.game, mine = myUnit();
+  let pid = unitAt(g, x, y);
+  if (pid && !isMe(pid) && fogTier(vision(g), x, y) > 0) pid = null;   // players hidden by fog can't be clicked
   if (pid && state.me && pid === state.me.pid) { state.selected = !state.selected; renderAll(); return; }
   if (pid) { state.target = state.target === pid ? null : pid; renderAll(); return; }
   if (mine && mine.alive && state.selected && Math.abs(x - mine.x) + Math.abs(y - mine.y) === 1) {
@@ -2167,6 +2520,8 @@ function bindUI() {
     for (const pk of [...flagPickers]) { if (!pk.host.isConnected) flagPickers.delete(pk); else if (e.target.isConnected && !pk.host.contains(e.target)) pk.close(); }   // detached target = list was repainted mid-click, not an outside click
     const b = e.target.closest('button');
     if (!b) {
+      const room = e.target.closest('.chat-room');
+      if (room) { openRoom(room.dataset.room); return; }
       const row = e.target.closest('.r-row');
       if (row && state.me && row.dataset.pid !== state.me.pid && state.game && state.game.status === 'active') {
         const u = state.game.units[row.dataset.pid];
@@ -2175,6 +2530,12 @@ function bindUI() {
       return;
     }
     if (b.id === 'btnLogout') logout();
+    else if (b.id === 'btnChatTop' || b.id === 'chatExpand') toggleChat(b.id === 'chatExpand' ? true : undefined);
+    else if (b.id === 'chatCollapse') toggleChat(false);
+    else if (b.id === 'chatNew') chatView('new');
+    else if (b.id === 'chatBack') chatView('list');
+    else if (b.id === 'chatCreate') startChat();
+    else if (b.id === 'btnOmni') toggleOmni();
     else if (b.id === 'btnImpBack') setImpersonation(null);
     else if (b.dataset.chflag !== undefined) openFlagModal();
     else if (b.id === 'btnSel') { state.selected = !state.selected; renderAll(); }
@@ -2186,6 +2547,13 @@ function bindUI() {
     else if (b.dataset.vote) doVote(b.dataset.vote);
     else if (b.dataset.f) { state.logFilter = b.dataset.f; renderLogChips(); renderLog(); }
   });
+  document.addEventListener('submit', async e => {
+    if (e.target.id !== 'chatForm') return;
+    e.preventDefault();
+    const inp = $('#chatText');
+    if (inp && await sendChat(inp.value)) { inp.value = ''; inp.focus(); }
+  });
+  try { state.chat.collapsed = localStorage.getItem('ttt_chat_collapsed') === '1'; } catch (_) {}
   document.addEventListener('keydown', e => {
     if ($('#modalRoot').children.length) {
       if (e.key === 'Escape') { const top = $('#modalRoot').lastElementChild; if (top && top.querySelector('[data-close]')) closeModal(top); }
@@ -2243,6 +2611,14 @@ async function boot() {
 
   try { const s = JSON.parse(localStorage.getItem('ttt_session') || 'null'); if (s && s.pid && s.pinHash) state.session = s; } catch (_) {}
   try { const i = sessionStorage.getItem('ttt_imp'); if (i) state.imp = i; } catch (_) {}
+  try { state.omni = sessionStorage.getItem('ttt_omni') === '1'; } catch (_) {}
+  // Admin stays unlocked for this browser tab only if the cached hash still matches the host password
+  (async () => {
+    try {
+      const cached = sessionStorage.getItem('ttt_admin');
+      if (cached && (await get(ref(state.db, ROOT + '/admin/passHash'))).val() === cached) setAdminUnlocked(true);
+    } catch (e) { dbg('warn', 'Admin check: ' + (e.message || e)); }
+  })();
 
   const listenErr = what => e => { handleErr(e, 'Listening to ' + what); $('#bootMsg').textContent = 'Could not read game data: ' + friendlyError(e); };
 
@@ -2266,6 +2642,15 @@ async function boot() {
     renderAll();
     claimScheduled();
   }, listenErr('game'));
+  onValue(ref(state.db, CHAT + '/rooms'), snap => {
+    state.chat.rooms = snap.val() || {};
+    syncChatSubs();
+    onChatData();
+  }, listenErr('chats'));
+  onValue(ref(state.db, CHAT + '/read'), snap => {
+    state.chat.read = snap.val() || {};
+    renderChat();
+  }, listenErr('chat read markers'));
   onValue(query(ref(state.db, ROOT + '/log'), limitToLast(150)), snap => {
     const arr = [];
     snap.forEach(ch => { const v = ch.val(); if (v && v.m) arr.push(v); });
