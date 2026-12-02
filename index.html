@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tank Turn Tactics</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23090d12'/%3E%3Crect x='6' y='14' width='20' height='10' rx='2' fill='%233ddc97'/%3E%3Crect x='11' y='9' width='10' height='7' rx='2' fill='%233ddc97'/%3E%3Crect x='20' y='11' width='9' height='3' fill='%233ddc97'/%3E%3C/svg%3E">
+
+<script>
+/* =====================================================================
+   0) BUILT-IN DEBUG CONSOLE  (runs first, before anything else loads)
+   Catches runtime errors, unhandled promise rejections, failed script
+   loads, and console.error / console.warn output (Firebase warnings),
+   so you can see problems without Chrome DevTools.
+   ===================================================================== */
+(function () {
+  var entries = [];
+  var MAX_ENTRIES = 300;
+
+  function stamp() {
+    var d = new Date();
+    return d.toLocaleTimeString([], { hour12: false });
+  }
+  function fmtArg(a) {
+    if (a instanceof Error) return a.message;
+    if (typeof a === 'object') { try { return JSON.stringify(a); } catch (_) { return String(a); } }
+    return String(a);
+  }
+  function add(level, message, where, stack) {
+    entries.push({ time: stamp(), level: level, message: String(message), where: where || '', stack: stack || '' });
+    if (entries.length > MAX_ENTRIES) entries.shift();
+    render();
+  }
+  function render() {
+    var list = document.getElementById('dbgList');
+    var badge = document.getElementById('dbgBadge');
+    if (!list || !badge) return;
+    var errCount = entries.filter(function (e) { return e.level === 'error'; }).length;
+    badge.textContent = errCount;
+    badge.style.display = errCount ? 'inline-block' : 'none';
+    list.innerHTML = '';
+    if (!entries.length) {
+      var empty = document.createElement('div');
+      empty.className = 'dbg-empty';
+      empty.textContent = 'No errors logged. Everything looks healthy.';
+      list.appendChild(empty);
+      return;
+    }
+    entries.forEach(function (e) {
+      var row = document.createElement('div');
+      row.className = 'dbg-row dbg-' + e.level;
+      var head = document.createElement('div');
+      head.className = 'dbg-head';
+      head.textContent = '[' + e.time + '] ' + e.level.toUpperCase() + '  ' + e.message;
+      row.appendChild(head);
+      if (e.where) {
+        var w = document.createElement('div');
+        w.className = 'dbg-where';
+        w.textContent = 'at ' + e.where;
+        row.appendChild(w);
+      }
+      if (e.stack) {
+        var s = document.createElement('pre');
+        s.className = 'dbg-stack';
+        s.textContent = e.stack;
+        row.appendChild(s);
+      }
+      list.appendChild(row);
+    });
+    list.scrollTop = list.scrollHeight;
+  }
+  function asText() {
+    var lines = ['Tank Turn Tactics debug log', 'URL: ' + location.href, 'Browser: ' + navigator.userAgent, 'Copied: ' + new Date().toString(), ''];
+    entries.forEach(function (e) {
+      lines.push('[' + e.time + '] ' + e.level.toUpperCase() + ' ' + e.message + (e.where ? ' @ ' + e.where : ''));
+      if (e.stack) lines.push(e.stack);
+    });
+    return lines.join('\n');
+  }
+  function copy() {
+    var text = asText();
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).catch(fallback);
+      } else { fallback(); }
+    } catch (_) { fallback(); }
+    var btn = document.getElementById('dbgCopy');
+    if (btn) { btn.textContent = 'Copied!'; setTimeout(function () { btn.textContent = 'Copy Errors'; }, 1400); }
+  }
+  function clear() { entries.length = 0; render(); }
+  function toggle(force) {
+    var d = document.getElementById('dbgDrawer');
+    if (!d) return;
+    var open = typeof force === 'boolean' ? force : !d.classList.contains('open');
+    d.classList.toggle('open', open);
+    if (open) render();
+  }
+
+  window.onerror = function (message, source, lineno, colno, error) {
+    add('error', message, (source ? source.split('/').pop() || 'index.html' : 'index.html') + ' line ' + lineno + ':' + colno, error && error.stack);
+    return false;
+  };
+  window.onunhandledrejection = function (ev) {
+    var r = ev && ev.reason;
+    add('error', 'Unhandled promise rejection: ' + (r && (r.code ? r.code + ' — ' : '') + (r && r.message ? r.message : String(r))), '', r && r.stack);
+  };
+  window.addEventListener('error', function (e) {
+    var t = e && e.target;
+    if (t && t !== window && (t.src || t.href)) add('error', 'Failed to load resource: ' + (t.src || t.href));
+  }, true);
+
+  var origErr = console.error, origWarn = console.warn;
+  console.error = function () {
+    try { add('error', Array.prototype.map.call(arguments, fmtArg).join(' ')); } catch (_) {}
+    return origErr.apply(console, arguments);
+  };
+  console.warn = function () {
+    try { add('warn', Array.prototype.map.call(arguments, fmtArg).join(' ')); } catch (_) {}
+    return origWarn.apply(console, arguments);
+  };
+
+  window.TTTDebug = { add: add, render: render, copy: copy, clear: clear, toggle: toggle, entries: entries };
+  document.addEventListener('DOMContentLoaded', render);
+
+  // Watchdog: if the main game script never finishes booting, say so.
+  setTimeout(function () {
+    if (!window.__TTT_BOOTED) {
+      add('error', 'The game script did not finish loading after 15 seconds. The Firebase SDK (gstatic.com) may be blocked by your network, or there is a syntax error above.');
+    }
+  }, 15000);
+})();
+</script>
+
+<style>
+:root{
+  --bg:#090d12; --panel:#111921; --panel2:#16202b; --line:#1f2c3a; --line2:#2a3b4e;
+  --text:#d9e4ef; --muted:#7c91a6; --dim:#56687b;
+  --accent:#3ddc97; --accent-d:#26a06b; --amber:#f2b544; --red:#ff5468; --blue:#55aaff; --violet:#b38cff;
+  --cell:44px; --radius:12px;
+  --mono:ui-monospace,"Cascadia Mono","Roboto Mono","DejaVu Sans Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:radial-gradient(1100px 600px at 75% -15%,#12202e 0%,transparent 60%),linear-gradient(#090d12,#06090d);
+  color:var(--text);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Ubuntu,sans-serif;
+}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(61,220,151,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(61,220,151,.03) 1px,transparent 1px);
+  background-size:32px 32px}
+button{font:inherit}
+[hidden]{display:none !important}
+.muted{color:var(--muted)} .small{font-size:12px}
+.mono{font-family:var(--mono)}
+
+/* ---------- Top bar ---------- */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  padding:10px 18px;background:rgba(9,13,18,.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:15px;white-space:nowrap}
+.brand svg{width:28px;height:28px}
+.brand small{display:block;font-weight:500;letter-spacing:.2em;font-size:9.5px;color:var(--accent)}
+.hud{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.hud-item{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;min-width:92px}
+.hud-item .hl{display:block;font-size:9.5px;letter-spacing:.16em;color:var(--muted)}
+.hud-item .hv{font-family:var(--mono);font-size:13px;font-weight:600}
+.userbox{display:flex;align-items:center;gap:8px}
+.userbox .flag{width:30px;height:20px;border-radius:3px}
+.conn{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red);flex:none}
+.conn.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+
+/* ---------- Buttons / inputs ---------- */
+.btn{border:1px solid var(--line2);background:var(--panel2);color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;
+  font-weight:600;transition:background .12s,border-color .12s,transform .05s;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:#3e5670;background:#1b2734}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#04140c}
+.btn.primary:hover:not(:disabled){background:#56e9a9;border-color:#56e9a9}
+.btn.danger{background:#3a1219;border-color:#7a2433;color:#ffb3bd}
+.btn.danger:hover:not(:disabled){background:#4c1620;border-color:var(--red)}
+.btn.fire{background:linear-gradient(#ff6a7c,#e2364c);border-color:#ff6a7c;color:#fff}
+.btn.gift{background:#16263a;border-color:#2f5b8a;color:#bfe0ff}
+.btn.ghost{background:transparent}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn.block{width:100%}
+label{display:block;font-size:12px;color:var(--muted);letter-spacing:.04em;margin:10px 0 4px}
+input,select{width:100%;margin-top:4px;background:#0b1118;border:1px solid var(--line2);color:var(--text);padding:10px 12px;border-radius:8px;font:inherit;font-size:15px}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(61,220,151,.15)}
+select:disabled{opacity:.5}
+.pill{display:inline-block;font-size:10.5px;letter-spacing:.1em;padding:2px 8px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);vertical-align:middle;font-weight:700}
+.pill.live{color:var(--accent);border-color:rgba(61,220,151,.5)}
+.pill.warn{color:var(--amber);border-color:rgba(242,181,68,.5)}
+.pill.dead{color:var(--red);border-color:rgba(255,84,104,.5)}
+
+/* ---------- Layout ---------- */
+main{position:relative;z-index:1;padding:18px}
+.center-screen{min-height:calc(100vh - 120px);display:flex;align-items:center;justify-content:center}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.login-card{width:min(420px,100%)}
+.login-card h1{margin:0 0 4px;font-size:22px;letter-spacing:.08em}
+.setup-card{width:min(760px,100%)}
+.setup-card h1{margin-top:0;color:var(--amber)}
+.setup-card ol li{margin:8px 0}
+.setup-card pre{background:#070b10;border:1px solid var(--line);border-radius:8px;padding:12px;overflow:auto;font-family:var(--mono);font-size:12.5px;color:#bfe9d4}
+.setup-card code{font-family:var(--mono);color:var(--accent)}
+#screen-game{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;align-items:start}
+@media (max-width:1000px){#screen-game{grid-template-columns:1fr}}
+.panel{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:14px}
+.panel h3{margin:0 0 10px;font-size:11px;letter-spacing:.2em;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:8px;justify-content:space-between}
+
+/* ---------- Board ---------- */
+.board-col{min-width:0}
+#boardWrap{position:relative;width:100%}
+#board{display:grid;gap:2px;background:var(--line);padding:2px;border-radius:10px;width:max-content;margin:0 auto;
+  border:1px solid var(--line2);box-shadow:0 0 0 1px #000,0 24px 70px rgba(0,0,0,.55);user-select:none}
+.cell{width:var(--cell);height:var(--cell);background:#0d141c;position:relative;display:flex;align-items:center;justify-content:center;transition:background .12s}
+.cell.alt{background:#0f1720}
+.cell.in-range{background:rgba(242,181,68,.15);box-shadow:inset 0 0 0 1px rgba(242,181,68,.42)}
+.cell.can-move{background:rgba(61,220,151,.2);box-shadow:inset 0 0 0 2px rgba(61,220,151,.7);cursor:pointer}
+.cell.can-move::before{content:"";width:20%;height:20%;border-radius:50%;background:rgba(61,220,151,.85)}
+.cell.can-move:hover{background:rgba(61,220,151,.34)}
+.cell.threat::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(45deg,rgba(255,84,104,.14) 0 3px,transparent 3px 7px)}
+.cell.has-unit{cursor:pointer}
+.unit{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:2px;border-radius:6px;position:relative;
+  background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.06),transparent 70%)}
+.unit .flag{width:74%;height:calc(var(--cell) * .40);border-radius:2px;box-shadow:0 1px 4px rgba(0,0,0,.7);flex:none}
+.uname{font-size:clamp(8px,calc(var(--cell) * .17),12px);font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1;text-shadow:0 1px 2px #000}
+.uhp{display:flex;gap:1px;line-height:0}
+.uhp .heart{width:clamp(6px,calc(var(--cell) * .16),12px);height:clamp(6px,calc(var(--cell) * .16),12px)}
+.apb{position:absolute;top:1px;right:2px;font-family:var(--mono);font-size:clamp(8px,calc(var(--cell)*.15),11px);font-weight:700;color:var(--amber);text-shadow:0 1px 2px #000}
+#board.compact .uname,#board.compact .apb{display:none}
+.cell.mine .unit{box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.mine.sel .unit{box-shadow:inset 0 0 0 2px var(--accent),0 0 18px rgba(61,220,151,.65);z-index:2}
+.cell.targetable .unit{box-shadow:inset 0 0 0 2px var(--red);animation:pulse 1.3s ease-in-out infinite}
+.cell.targeted .unit{box-shadow:inset 0 0 0 3px var(--amber) !important}
+@keyframes pulse{0%,100%{background-color:rgba(255,84,104,.08)}50%{background-color:rgba(255,84,104,.28)}}
+.heart{width:14px;height:14px;flex:none;vertical-align:middle}
+.heart.full{fill:#ff4d6a}
+.heart.empty{fill:none;stroke:#4d5e70;stroke-width:2.2}
+.legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:12px;color:var(--muted);font-size:12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:6px}
+.lg-range{background:rgba(242,181,68,.3);box-shadow:inset 0 0 0 1px rgba(242,181,68,.7)}
+.lg-move{background:rgba(61,220,151,.3);box-shadow:inset 0 0 0 1px rgba(61,220,151,.8)}
+.lg-threat{background:repeating-linear-gradient(45deg,rgba(255,84,104,.45) 0 3px,transparent 3px 6px)}
+.lg-target{box-shadow:inset 0 0 0 2px var(--red)}
+
+/* ---------- Banner / lobby ---------- */
+#banner{margin:0 auto 14px;max-width:760px}
+.banner{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:var(--radius);border:1px solid rgba(242,181,68,.45);
+  background:linear-gradient(90deg,rgba(242,181,68,.16),rgba(242,181,68,.04))}
+.banner .flag{width:60px;height:40px;border-radius:4px}
+.banner b{font-size:18px;letter-spacing:.04em}
+.lobby{max-width:760px;margin:0 auto;text-align:center}
+.lobby h2{margin:6px 0;letter-spacing:.1em}
+.lobby-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:18px}
+.lobby-p{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.lobby-p .flag{width:60px;height:40px;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
+.lobby-p.me{border-color:var(--accent)}
+.radar{width:80px;height:80px;margin:0 auto;border-radius:50%;border:1px solid rgba(61,220,151,.4);position:relative;overflow:hidden;
+  background:radial-gradient(circle,rgba(61,220,151,.12) 0 30%,transparent 31%),radial-gradient(circle,transparent 0 60%,rgba(61,220,151,.15) 61% 62%,transparent 63%)}
+.radar::after{content:"";position:absolute;inset:0;background:conic-gradient(rgba(61,220,151,.55),transparent 25%);animation:spin 2.4s linear infinite;border-radius:50%}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- Side cards ---------- */
+.me-head{display:flex;align-items:center;gap:12px}
+.me-head .flag{width:66px;height:44px;border-radius:4px;box-shadow:0 2px 8px rgba(0,0,0,.6);flex:none}
+.me-name{font-size:17px;font-weight:800;line-height:1.15;word-break:break-word}
+.hearts-lg .heart{width:20px;height:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:#0b1118;border:1px solid var(--line);border-radius:8px;padding:8px;text-align:center}
+.stat .sl{font-size:9.5px;letter-spacing:.18em;color:var(--muted)}
+.stat .sv{font-family:var(--mono);font-size:22px;font-weight:800}
+.stat .sv.ap{color:var(--amber)}
+.stat .sv.rg{color:var(--blue)}
+.actions{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+.dpad{display:grid;grid-template-columns:repeat(3,40px);grid-template-rows:repeat(3,40px);gap:4px}
+.dpad button{border:1px solid var(--line2);background:#0f1822;color:var(--accent);border-radius:8px;cursor:pointer;font-size:14px}
+.dpad button:hover:not(:disabled){background:#163024}
+.dpad button:disabled{opacity:.3;cursor:not-allowed}
+.dpad .mid{display:flex;align-items:center;justify-content:center;font-size:8.5px;letter-spacing:.08em;color:var(--muted);text-align:center;line-height:1.1}
+.act-col{display:flex;flex-direction:column;gap:8px}
+.hint{font-size:12px;color:var(--muted);margin:10px 0 0}
+.tgt-row{display:flex;align-items:center;gap:10px}
+.tgt-row .flag{width:48px;height:32px;border-radius:3px;flex:none}
+.tgt-info{flex:1;min-width:0}
+.tgt-info b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tgt-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rng-ok{color:var(--red);font-weight:700}
+.rng-no{color:var(--muted)}
+.roster{display:flex;flex-direction:column;gap:4px;max-height:280px;overflow:auto}
+.r-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer;border:1px solid transparent}
+.r-row:hover{background:#0f1822;border-color:var(--line)}
+.r-row.dead{opacity:.45}
+.r-row.me{border-color:rgba(61,220,151,.35)}
+.r-row.tg{border-color:rgba(242,181,68,.6)}
+.r-row .flag{width:30px;height:20px;border-radius:2px;flex:none}
+.r-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.r-meta{font-family:var(--mono);font-size:11.5px;color:var(--muted);white-space:nowrap}
+.r-meta b{color:var(--amber)}
+.r-row .heart{width:11px;height:11px}
+.jury-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.jury-row:last-child{border-bottom:0}
+.jury-row .flag{width:30px;height:20px;border-radius:2px;flex:none}
+.votes{font-family:var(--mono);font-size:12px;color:var(--violet);min-width:52px;text-align:right}
+
+/* ---------- Log ---------- */
+.chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.chip{font-size:11px;padding:3px 9px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--muted);cursor:pointer}
+.chip.on{background:#1a2836;color:var(--text);border-color:#3e5670}
+#log{height:300px;overflow-y:auto;font-size:12.5px;display:flex;flex-direction:column;gap:3px;padding-right:4px}
+.log-item{display:grid;grid-template-columns:auto auto 1fr;gap:7px;padding:5px 7px;border-radius:6px;background:#0b1118;border-left:3px solid var(--line2)}
+.log-item .lt{font-family:var(--mono);color:var(--dim);font-size:11px;padding-top:1px}
+.log-item .lk{font-size:9.5px;font-weight:800;letter-spacing:.12em;padding-top:2px}
+.k-battle{border-left-color:var(--red)} .k-battle .lk{color:var(--red)}
+.k-diplo{border-left-color:var(--blue)} .k-diplo .lk{color:var(--blue)}
+.k-jury{border-left-color:var(--violet)} .k-jury .lk{color:var(--violet)}
+.k-move{border-left-color:#2e4a3c;opacity:.8} .k-move .lk{color:var(--accent-d)}
+.k-system{border-left-color:var(--amber)} .k-system .lk{color:var(--amber)}
+.log-empty{color:var(--dim);text-align:center;padding:30px 0}
+
+/* ---------- Toasts ---------- */
+#toasts{position:fixed;right:16px;bottom:16px;z-index:200;display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px))}
+.toast{background:#121b25;border:1px solid var(--line2);border-left:4px solid var(--blue);border-radius:8px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);
+  animation:tin .2s ease-out;font-size:13.5px}
+.toast.ok{border-left-color:var(--accent)} .toast.error{border-left-color:var(--red)} .toast.warn{border-left-color:var(--amber)}
+.toast.out{opacity:0;transform:translateX(20px);transition:all .25s}
+@keyframes tin{from{opacity:0;transform:translateY(10px)}}
+
+/* ---------- Modals ---------- */
+.overlay{position:fixed;inset:0;z-index:100;background:rgba(3,6,9,.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{width:min(520px,100%);max-height:90vh;overflow:auto;background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line2);border-radius:14px;padding:22px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.modal h2{margin:0 0 8px;font-size:18px;letter-spacing:.06em}
+.mhead{display:flex;justify-content:space-between;align-items:center}
+.x{background:none;border:0;color:var(--muted);font-size:24px;cursor:pointer;line-height:1}
+.mact{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.adm-sec{border-top:1px solid var(--line);padding-top:12px;margin-top:14px}
+.adm-sec h4{margin:0 0 6px;font-size:11px;letter-spacing:.18em;color:var(--muted)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2 label{margin-top:0}
+.adm-btns{display:flex;gap:8px;flex-wrap:wrap}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text);margin-top:14px}
+.chk input{width:auto;margin:0}
+
+/* ---------- Debug console ---------- */
+#dbgBtn{position:fixed;left:12px;bottom:12px;z-index:150;background:#0d141c;border:1px solid var(--line2);color:var(--muted);border-radius:8px;padding:6px 10px;
+  cursor:pointer;font:600 11px var(--mono);letter-spacing:.08em;display:flex;align-items:center;gap:6px;opacity:.75}
+#dbgBtn:hover{opacity:1;color:var(--text)}
+#dbgBadge{background:var(--red);color:#fff;border-radius:99px;padding:0 6px;font-size:10.5px;display:none}
+#dbgDrawer{position:fixed;left:0;right:0;bottom:0;z-index:160;height:0;overflow:hidden;background:#05080b;border-top:1px solid var(--line2);
+  transition:height .2s ease;display:flex;flex-direction:column}
+#dbgDrawer.open{height:min(46vh,420px)}
+.dbg-bar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.dbg-bar b{font:700 12px var(--mono);letter-spacing:.12em;color:var(--amber);flex:1}
+#dbgList{flex:1;overflow:auto;padding:8px 12px;font:12px/1.4 var(--mono)}
+.dbg-row{padding:6px 0;border-bottom:1px solid #121a22}
+.dbg-error .dbg-head{color:#ff8a98} .dbg-warn .dbg-head{color:#f3c77a} .dbg-info .dbg-head{color:#9cc7ef}
+.dbg-where{color:var(--muted);padding-left:12px}
+.dbg-stack{margin:4px 0 0 12px;color:#6f8193;white-space:pre-wrap;font-size:11px}
+.dbg-empty{color:var(--muted);padding:20px 0;text-align:center}
+
+/* ---------- Boot ---------- */
+.boot{text-align:center;color:var(--muted)}
+.boot .radar{margin-bottom:16px}
+</style>
+</head>
+
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect x="5" y="15" width="22" height="10" rx="2" fill="#3ddc97"/><rect x="10" y="10" width="11" height="7" rx="2" fill="#3ddc97"/><rect x="20" y="12" width="10" height="3" fill="#3ddc97"/><circle cx="10" cy="25" r="2.4" fill="#090d12"/><circle cx="16" cy="25" r="2.4" fill="#090d12"/><circle cx="22" cy="25" r="2.4" fill="#090d12"/></svg>
+    <div>TANK TURN TACTICS<small>WAR GAMES COMMAND</small></div>
+  </div>
+  <div class="hud">
+    <div class="hud-item"><span class="hl">STATUS</span><span class="hv" id="hudStatus">—</span></div>
+    <div class="hud-item"><span class="hl">NEXT +1 AP</span><span class="hv" id="hudAp">—</span></div>
+    <div class="hud-item"><span class="hl">JURY VOTE</span><span class="hv" id="hudJury">—</span></div>
+    <div class="hud-item"><span class="hl">GRID · INTERVAL</span><span class="hv" id="hudGrid">—</span></div>
+  </div>
+  <div class="userbox" id="userbox"></div>
+  <button class="btn sm" id="btnAdmin" title="Host controls">Admin Panel</button>
+  <span class="conn" id="conn" title="Disconnected"></span>
+</header>
+
+<main>
+  <!-- Loading -->
+  <section id="screen-loading" class="center-screen">
+    <div class="boot"><div class="radar"></div><div id="bootMsg">Connecting to command…</div></div>
+  </section>
+
+  <!-- Firebase setup instructions -->
+  <section id="screen-setup" class="center-screen" hidden>
+    <div class="card setup-card">
+      <h1>Firebase setup needed</h1>
+      <p>This game needs a Firebase Realtime Database. The <code>firebaseConfig</code> object at the top of the main <code>&lt;script type="module"&gt;</code> in <code>index.html</code> still has placeholder values.</p>
+      <ol>
+        <li>Go to <b>console.firebase.google.com</b> → create (or open) a project.</li>
+        <li><b>Build → Realtime Database → Create Database</b>. Pick a location and start in <b>test mode</b>.</li>
+        <li>Open the <b>Rules</b> tab and paste these rules (they allow the game's <code>ttt</code> folder only), then <b>Publish</b>:
+<pre>{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "ttt": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}</pre></li>
+        <li><b>Project settings (gear) → General → Your apps → Web app (&lt;/&gt;)</b>. Register an app and copy its <code>firebaseConfig</code>. Make sure it includes <code>databaseURL</code> (if it's missing, copy the URL shown at the top of the Realtime Database page).</li>
+        <li>Paste the values into <code>firebaseConfig</code> in <code>index.html</code>, commit, and reload your GitHub Pages site.</li>
+      </ol>
+      <p class="muted small">Tip: the Debug Console button (bottom-left) shows any errors with line numbers if something goes wrong.</p>
+    </div>
+  </section>
+
+  <!-- Login -->
+  <section id="screen-login" class="center-screen" hidden>
+    <div class="card login-card">
+      <h1>ENLIST</h1>
+      <p class="muted">Enter a display name and a 4-digit PIN. New name = new tank. Returning? Use the same name and PIN on any device.</p>
+      <form id="loginForm" autocomplete="off">
+        <label>Display Name<input id="inName" maxlength="16" placeholder="e.g. Maverick" required></label>
+        <label>4-Digit PIN<input id="inPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" required></label>
+        <button class="btn primary block" style="margin-top:16px" id="btnLogin" type="submit">Enter the Battlefield</button>
+      </form>
+      <p class="muted small" style="margin-top:14px">Each recruit is issued a unique battle flag at random.</p>
+    </div>
+  </section>
+
+  <!-- Game -->
+  <section id="screen-game" hidden>
+    <div class="board-col">
+      <div id="banner"></div>
+      <div id="boardWrap">
+        <div id="board"></div>
+        <div id="lobbyView" hidden></div>
+      </div>
+      <div class="legend" id="legend">
+        <span><i class="lg-move"></i>Move (1 AP)</span>
+        <span><i class="lg-range"></i>Your range</span>
+        <span><i class="lg-target"></i>Enemy in range</span>
+        <span><i class="lg-threat"></i>Target's range</span>
+      </div>
+    </div>
+    <aside class="side-col">
+      <div class="panel" id="meCard"></div>
+      <div class="panel" id="targetCard"></div>
+      <div class="panel" id="rosterCard"></div>
+      <div class="panel">
+        <h3>BATTLE &amp; DIPLOMACY LOG</h3>
+        <div class="chips" id="logChips"></div>
+        <div id="log"></div>
+      </div>
+    </aside>
+  </section>
+</main>
+
+<div id="toasts"></div>
+<div id="modalRoot"></div>
+
+<button id="dbgBtn" type="button" onclick="TTTDebug.toggle()" title="Debug Console">&gt;_ DEBUG <span id="dbgBadge">0</span></button>
+<div id="dbgDrawer">
+  <div class="dbg-bar">
+    <b>DEBUG CONSOLE</b>
+    <button class="btn sm" id="dbgCopy" type="button" onclick="TTTDebug.copy()">Copy Errors</button>
+    <button class="btn sm ghost" type="button" onclick="TTTDebug.clear()">Clear</button>
+    <button class="btn sm ghost" type="button" onclick="TTTDebug.toggle(false)">Close</button>
+  </div>
+  <div id="dbgList"></div>
+</div>
+
+<script type="module">
+// ======================================================================
+// 1) FIREBASE CONFIG — paste your own keys here (Firebase console →
+//    Project settings → Your apps → Web app). databaseURL is REQUIRED.
+// ======================================================================
+const firebaseConfig = {
+  apiKey: "AIzaSyDh-VPs12DNF0Whbqmokt0xbgwxKZhTanY",
+  authDomain: "war-game-5915d.firebaseapp.com",
+  databaseURL: "https://war-game-5915d-default-rtdb.firebaseio.com",
+  projectId: "war-game-5915d",
+  storageBucket: "war-game-5915d.firebasestorage.app",
+  messagingSenderId: "1067171247901",
+  appId: "1:1067171247901:web:ea5f012b9fe032e81153f4",
+  measurementId: "G-VF8HYMJWNR"
+};
+
+// ======================================================================
+// 2) GAME CONSTANTS
+// ======================================================================
+const FIREBASE_VERSION = '10.12.2';
+const ROOT = 'ttt';                    // all game data lives under /ttt
+const START_HP = 3, START_AP = 1, START_RANGE = 3, MAX_RANGE = 5;
+const ACTION_COST = 1, UPGRADE_COST = 2;
+const JURY_PERIOD_MS = 24 * 60 * 60 * 1000;   // jury bonus resolves every 24h after start
+const GIFT_REQUIRES_RANGE = false;           // spec: gift to ANY living player
+const GRID_SIZES = [10, 12, 15, 20];
+const INTERVALS = [
+  [60000, '1 minute (testing)'], [300000, '5 minutes'], [900000, '15 minutes'], [1800000, '30 minutes'],
+  [3600000, '1 hour'], [10800000, '3 hours'], [21600000, '6 hours'], [43200000, '12 hours'], [86400000, '24 hours']
+];
+const DEFAULT_SETTINGS = { grid: 12, interval: 86400000 };
+
+// ======================================================================
+// 3) SMALL HELPERS
+// ======================================================================
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dbg = (level, msg, stack) => { try { window.TTTDebug && window.TTTDebug.add(level, msg, '', stack); } catch (_) {} };
+class RuleError extends Error {}
+const NOOP = '__noop__';
+function fail(msg) { throw new RuleError(msg); }
+
+function toast(msg, type = 'info', ms = 3800) {
+  const box = $('#toasts');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  box.appendChild(t);
+  while (box.children.length > 5) box.firstChild.remove();
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, ms);
+}
+
+function friendlyError(e) {
+  const m = String((e && (e.code || '') + ' ' + (e.message || '')) || e);
+  if (/permission[_ -]?denied/i.test(m)) return 'Firebase refused the request (permission denied). Check your Realtime Database rules — see the setup notes.';
+  if (/network|offline|disconnect|timeout/i.test(m)) return 'Network problem — check your connection and try again.';
+  if (/maxretries|max retries/i.test(m)) return 'The server was too busy (too many players acting at once). Please try again.';
+  return 'Something went wrong: ' + ((e && e.message) || e);
+}
+function handleErr(e, context) {
+  if (e instanceof RuleError) { if (e.message !== NOOP) toast(e.message, 'error'); return; }
+  toast(friendlyError(e), 'error', 6000);
+  dbg('error', (context ? context + ': ' : '') + ((e && (e.code ? e.code + ' — ' : '') + (e.message || e)) || e), e && e.stack);
+}
+
+async function sha(str) {
+  try {
+    if (crypto && crypto.subtle) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+  } catch (_) { /* fall through to fallback hash */ }
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return 'fb' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+}
+
+const slug = name => name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function fmtDur(ms) {
+  if (!isFinite(ms)) return '—';
+  ms = Math.max(0, ms);
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const p = n => String(n).padStart(2, '0');
+  if (d) return `${d}d ${p(h)}:${p(m)}:${p(sec)}`;
+  if (h) return `${p(h)}:${p(m)}:${p(sec)}`;
+  return `${p(m)}:${p(sec)}`;
+}
+function intervalLabel(ms) { const f = INTERVALS.find(i => i[0] === ms); return f ? f[1].replace(' (testing)', '') : fmtDur(ms); }
+const coord = (x, y) => (x < 26 ? String.fromCharCode(65 + x) : 'X' + x) + (y + 1);
+
+// ======================================================================
+// 4) EXACT RANGE FORMULA
+//    (2R-1)x(2R-1) square around the unit + one extra tile sticking out
+//    on each cardinal edge at distance R. (0,0) excluded.
+// ======================================================================
+function inRange(dx, dy, R) {
+  if (dx === 0 && dy === 0) return false;
+  return (Math.abs(dx) <= R - 1 && Math.abs(dy) <= R - 1) ||
+         (dx === 0 && Math.abs(dy) === R) ||
+         (dy === 0 && Math.abs(dx) === R);
+}
+
+// ======================================================================
+// 5) FLAGS — 196 distinct inline-SVG battle flags (no emoji needed)
+// ======================================================================
+const PALETTES = [
+  ['#c8102e', '#ffffff', '#003f87'], ['#009246', '#ffffff', '#ce2b37'], ['#111111', '#dd0000', '#ffce00'],
+  ['#0057b7', '#ffd700', '#ffffff'], ['#007a3d', '#fcd116', '#ce1126'], ['#ff7900', '#ffffff', '#009a44'],
+  ['#6a1b9a', '#ffffff', '#f9a825'], ['#00a3e0', '#ffffff', '#1b1b1b'], ['#8b0000', '#f5f0dc', '#1e3a5f'],
+  ['#14532d', '#facc15', '#0f172a'], ['#e91e63', '#ffffff', '#263238'], ['#00897b', '#ffeb3b', '#d32f2f'],
+  ['#1a237e', '#ff6f00', '#ffffff'], ['#5d4037', '#ffcc80', '#2e7d32']
+];
+const PATTERNS = ['h3', 'v3', 'nordic', 'saltire', 'hoist', 'disc', 'star', 'canton', 'diag', 'plus', 'quarters', 'border', 'hstar', 'chevron'];
+const FLAGS = [];
+for (let i = 0; i < PATTERNS.length * PALETTES.length; i++) {
+  const p = i % PATTERNS.length;
+  const c = (Math.floor(i / PATTERNS.length) + p * 3) % PALETTES.length;   // unique (pattern, palette) per flag
+  FLAGS.push({ p: PATTERNS[p], c: PALETTES[c] });
+}
+function starPts(cx, cy, r) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const rr = i % 2 ? r * 0.42 : r, a = -Math.PI / 2 + i * Math.PI / 5;
+    pts.push((cx + rr * Math.cos(a)).toFixed(2) + ',' + (cy + rr * Math.sin(a)).toFixed(2));
+  }
+  return pts.join(' ');
+}
+function flagSVG(id) {
+  const f = FLAGS[((Number(id) || 0) % FLAGS.length + FLAGS.length) % FLAGS.length];
+  const [a, b, c] = f.c;
+  let s = '';
+  switch (f.p) {
+    case 'h3': s = `<rect width="30" height="20" fill="${a}"/><rect y="6.67" width="30" height="6.67" fill="${b}"/><rect y="13.33" width="30" height="6.67" fill="${c}"/>`; break;
+    case 'v3': s = `<rect width="30" height="20" fill="${a}"/><rect x="10" width="10" height="20" fill="${b}"/><rect x="20" width="10" height="20" fill="${c}"/>`; break;
+    case 'nordic': s = `<rect width="30" height="20" fill="${a}"/><rect x="8" width="6" height="20" fill="${b}"/><rect y="7" width="30" height="6" fill="${b}"/><rect x="9.5" width="3" height="20" fill="${c}"/><rect y="8.5" width="30" height="3" fill="${c}"/>`; break;
+    case 'saltire': s = `<rect width="30" height="20" fill="${a}"/><path d="M0 0L30 20M30 0L0 20" stroke="${b}" stroke-width="4.5"/><path d="M0 0L30 20M30 0L0 20" stroke="${c}" stroke-width="1.6"/>`; break;
+    case 'hoist': s = `<rect width="30" height="10" fill="${b}"/><rect y="10" width="30" height="10" fill="${c}"/><polygon points="0,0 13,10 0,20" fill="${a}"/><polygon points="${starPts(4.3, 10, 2.6)}" fill="${b}"/>`; break;
+    case 'disc': s = `<rect width="30" height="20" fill="${a}"/><circle cx="15" cy="10" r="6" fill="${b}"/><circle cx="15" cy="10" r="2.6" fill="${c}"/>`; break;
+    case 'star': s = `<rect width="30" height="20" fill="${a}"/><rect y="16.5" width="30" height="3.5" fill="${c}"/><polygon points="${starPts(15, 9, 6.2)}" fill="${b}"/>`; break;
+    case 'canton': { let st = ''; for (let k = 0; k < 5; k++) st += `<rect y="${k * 4}" width="30" height="4" fill="${k % 2 ? b : a}"/>`; s = st + `<rect width="13" height="12" fill="${c}"/><polygon points="${starPts(6.5, 6, 3.6)}" fill="${b}"/>`; break; }
+    case 'diag': s = `<rect width="30" height="20" fill="${b}"/><polygon points="0,0 30,0 0,20" fill="${a}"/><path d="M0 20L30 0" stroke="${c}" stroke-width="3.2"/>`; break;
+    case 'plus': s = `<rect width="30" height="20" fill="${a}"/><rect x="12.5" y="3.5" width="5" height="13" fill="${b}"/><rect x="8.5" y="7.5" width="13" height="5" fill="${b}"/><rect x="0" y="0" width="30" height="1.6" fill="${c}"/><rect y="18.4" width="30" height="1.6" fill="${c}"/>`; break;
+    case 'quarters': s = `<rect width="15" height="10" fill="${a}"/><rect x="15" width="15" height="10" fill="${b}"/><rect y="10" width="15" height="10" fill="${b}"/><rect x="15" y="10" width="15" height="10" fill="${c}"/>`; break;
+    case 'border': s = `<rect width="30" height="20" fill="${c}"/><rect x="2.5" y="2.5" width="25" height="15" fill="${a}"/><polygon points="${starPts(15, 10, 5)}" fill="${b}"/>`; break;
+    case 'hstar': s = `<rect width="30" height="20" fill="${a}"/><rect y="6" width="30" height="8" fill="${b}"/><polygon points="${starPts(15, 10, 3.8)}" fill="${c}"/>`; break;
+    case 'chevron': s = `<rect width="30" height="10" fill="${a}"/><rect y="10" width="30" height="10" fill="${b}"/><path d="M-1 -1L12 10L-1 21" fill="none" stroke="${c}" stroke-width="4"/>`; break;
+  }
+  return `<svg class="flag" viewBox="0 0 30 20" preserveAspectRatio="none" aria-hidden="true">${s}<rect width="30" height="20" fill="none" stroke="rgba(0,0,0,.4)" stroke-width=".7"/></svg>`;
+}
+const HEART_PATH = 'M12 21s-7.4-4.6-9.9-9.3C.5 8.6 2.2 4.4 6 4.1c2.2-.2 3.9 1 6 3.2 2.1-2.2 3.8-3.4 6-3.2 3.8.3 5.5 4.5 3.9 7.6C19.4 16.4 12 21 12 21z';
+function heartsHTML(hp, max = START_HP) {
+  let h = '';
+  for (let i = 0; i < max; i++) h += `<svg class="heart ${i < hp ? 'full' : 'empty'}" viewBox="0 0 24 24"><path d="${HEART_PATH}"/></svg>`;
+  return h;
+}
+
+// ======================================================================
+// 6) APP STATE
+// ======================================================================
+const state = {
+  configured: false, db: null, offset: 0, connected: false,
+  players: {}, playersLoaded: false, game: null, gameLoaded: false, logs: [],
+  session: null, me: null,          // me = { pid }
+  selected: false, target: null,    // board selection
+  logFilter: 'all', busy: false, adminEl: null
+};
+let ref, get, set, update, remove, push, onValue, runTransaction, serverTimestamp, query, limitToLast;
+
+const serverNow = () => Date.now() + (state.offset || 0);
+const settingsOf = g => ({ ...DEFAULT_SETTINGS, ...((g && g.settings) || {}) });
+const gameRef = () => ref(state.db, ROOT + '/game');
+function myUnit() { const g = state.game; return (g && g.units && state.me) ? g.units[state.me.pid] || null : null; }
+function aliveUnits(g) { return Object.entries((g && g.units) || {}).filter(([, u]) => u && u.alive); }
+function unitAt(g, x, y) { for (const [pid, u] of aliveUnits(g)) if (u.x === x && u.y === y) return pid; return null; }
+function dueTicks(g, now) {
+  if (!g || g.status !== 'active' || typeof g.startedAt !== 'number') return 0;
+  return Math.floor(Math.max(0, now - g.startedAt) / settingsOf(g).interval);
+}
+function juryDay(g, now) {
+  if (!g || typeof g.startedAt !== 'number') return 0;
+  return Math.floor(Math.max(0, now - g.startedAt) / JURY_PERIOD_MS);
+}
+// AP including any scheduled ticks that are due but not yet written to Firebase
+function effAp(g, u, now = serverNow()) {
+  if (!u) return 0;
+  if (!u.alive) return u.ap || 0;
+  return (u.ap || 0) + Math.max(0, dueTicks(g, now) - (u.ticks || 0));
+}
+
+// ======================================================================
+// 7) SCHEDULED AP + JURY (pure function, runs inside every transaction)
+//    AP ticks are derived from the server-timestamp anchor `startedAt`,
+//    so ticks missed overnight are credited the next time anyone loads.
+// ======================================================================
+function applyScheduled(g, now) {
+  const res = { ticks: 0, jury: [] };
+  if (!g || g.status !== 'active' || typeof g.startedAt !== 'number') return res;
+  const due = dueTicks(g, now);
+  for (const u of Object.values(g.units || {})) {
+    if (!u || !u.alive) continue;
+    const have = u.ticks || 0;
+    if (due > have) { u.ap = (u.ap || 0) + (due - have); u.ticks = due; res.ticks = Math.max(res.ticks, due - have); }
+  }
+  const day = juryDay(g, now);
+  g.jury = g.jury || { resolved: 0 };
+  let resolved = g.jury.resolved || 0;
+  while (resolved < day) {
+    const tally = {};
+    for (const [voter, v] of Object.entries(g.jury.votes || {})) {
+      if (!v || v.d !== resolved) continue;
+      const vu = g.units && g.units[voter];
+      const tu = g.units && g.units[v.t];
+      if (!vu || vu.alive || !tu || !tu.alive) continue;   // only eliminated jurors, only living targets
+      tally[v.t] = (tally[v.t] || 0) + 1;
+    }
+    const max = Math.max(0, ...Object.values(tally));
+    if (max > 0) {
+      const top = Object.keys(tally).filter(k => tally[k] === max);
+      const winner = top[Math.floor(Math.random() * top.length)];
+      g.units[winner].ap = (g.units[winner].ap || 0) + 1;
+      res.jury.push({ day: resolved + 1, pid: winner, name: g.units[winner].name, votes: max, tie: top.length > 1 });
+    } else {
+      res.jury.push({ day: resolved + 1, pid: null });
+    }
+    resolved++;
+  }
+  g.jury.resolved = resolved;
+  if (g.jury.votes) for (const [k, v] of Object.entries(g.jury.votes)) if (!v || v.d < resolved) delete g.jury.votes[k];
+  return res;
+}
+
+// ======================================================================
+// 8) TRANSACTION WRAPPER — every game change goes through runTransaction
+//    on /ttt/game, so simultaneous clicks can never overwrite each other.
+// ======================================================================
+async function gameTx(mutator, { requireScheduledChange = false } = {}) {
+  let ruleMsg = null, out = null, sched = null;
+  const res = await runTransaction(gameRef(), g => {
+    ruleMsg = null; out = null; sched = null;
+    if (g === null) return g;                 // not cached yet: let the server supply the real value
+    try {
+      const now = serverNow();
+      sched = applyScheduled(g, now);
+      if (requireScheduledChange && !sched.ticks && !sched.jury.length) fail(NOOP);
+      out = mutator(g, now);
+      return g;
+    } catch (e) {
+      if (e instanceof RuleError) { ruleMsg = e.message; return; }   // abort transaction
+      throw e;
+    }
+  }, { applyLocally: false });
+  if (ruleMsg) throw new RuleError(ruleMsg);
+  if (!res.committed) throw new RuleError('That action was not applied — please try again.');
+  if (res.snapshot.val() === null) throw new RuleError('No game found. Ask the host to start one.');
+  logSched(sched);
+  return out;
+}
+
+async function addLog(kind, message) {
+  try { await push(ref(state.db, ROOT + '/log'), { t: serverTimestamp(), k: kind, m: message }); }
+  catch (e) { dbg('warn', 'Could not write to battle log: ' + (e.message || e)); }
+}
+function logSched(sched) {
+  if (!sched) return;
+  if (sched.ticks > 0) addLog('system', sched.ticks === 1 ? 'Supply drop: +1 AP delivered to every surviving tank.' : `Supply drop: +${sched.ticks} AP delivered to every surviving tank (${sched.ticks} missed intervals caught up).`);
+  for (const j of sched.jury) {
+    if (j.pid) addLog('jury', `Jury day ${j.day}: ${j.name} receives +1 AP (${j.votes} vote${j.votes === 1 ? '' : 's'}${j.tie ? ', tie broken at random' : ''}).`);
+    else addLog('jury', `Jury day ${j.day}: no valid votes — no bonus awarded.`);
+  }
+}
+
+function requireMyActiveUnit(g) {
+  if (!state.me) fail('Please sign in first.');
+  if (g.status === 'over') fail('The game is over.');
+  if (g.status !== 'active') fail('The game has not started yet.');
+  const u = g.units && g.units[state.me.pid];
+  if (!u) fail('You are not part of this game — you will join the next round.');
+  if (!u.alive) fail('You have been eliminated. Use the Jury panel to vote.');
+  return u;
+}
+
+async function act(fn, context) {
+  if (state.busy) return;
+  state.busy = true;
+  document.body.style.cursor = 'progress';
+  try { await fn(); } catch (e) { handleErr(e, context); }
+  finally { state.busy = false; document.body.style.cursor = ''; }
+}
+
+// ======================================================================
+// 9) PLAYER ACTIONS
+// ======================================================================
+const DIRS = { up: [0, -1, 'north'], down: [0, 1, 'south'], left: [-1, 0, 'west'], right: [1, 0, 'east'] };
+
+function doMove(dir) {
+  const [dx, dy, word] = DIRS[dir];
+  return act(async () => {
+    const r = await gameTx(g => {
+      const u = requireMyActiveUnit(g);
+      if ((u.ap || 0) < ACTION_COST) fail('Not enough AP to move (costs 1 AP).');
+      const N = settingsOf(g).grid, nx = u.x + dx, ny = u.y + dy;
+      if (nx < 0 || ny < 0 || nx >= N || ny >= N) fail("You can't drive off the battlefield.");
+      if (unitAt(g, nx, ny)) fail('That square is occupied.');
+      u.ap -= ACTION_COST; u.x = nx; u.y = ny;
+      return { name: u.name, x: nx, y: ny };
+    });
+    addLog('move', `${r.name} moved ${word} to ${coord(r.x, r.y)}.`);
+  }, 'Move');
+}
+
+function doShoot(targetPid) {
+  return act(async () => {
+    const r = await gameTx((g, now) => {
+      const u = requireMyActiveUnit(g);
+      if (targetPid === state.me.pid) fail("You can't shoot yourself.");
+      const t = g.units && g.units[targetPid];
+      if (!t || !t.alive) fail('That tank has already been destroyed.');
+      if ((u.ap || 0) < ACTION_COST) fail('Not enough AP to shoot (costs 1 AP).');
+      if (!inRange(t.x - u.x, t.y - u.y, u.range)) fail(`${t.name} is out of your range (${u.range}).`);
+      u.ap -= ACTION_COST;
+      t.hp = Math.max(0, (t.hp || 0) - 1);
+      const out = { shooter: u.name, target: t.name, hp: t.hp, killed: false, lostAp: 0, winner: null };
+      if (t.hp === 0) {
+        out.killed = true; out.lostAp = t.ap || 0;
+        t.alive = false; t.ap = 0;                   // victim's leftover AP is lost
+        const left = aliveUnits(g);
+        if (left.length <= 1) {
+          g.status = 'over';
+          g.endedAt = now;
+          if (left.length === 1) { g.winner = left[0][0]; out.winner = left[0][1].name; }
+        }
+      }
+      return out;
+    });
+    if (r.killed) {
+      await addLog('battle', `${r.shooter} destroyed ${r.target}!${r.lostAp ? ` ${r.lostAp} AP was lost in the wreckage.` : ''} ${r.target} joins the jury.`);
+      toast(`${r.target} destroyed!`, 'ok');
+      if (r.winner) { await addLog('system', `${r.winner} is the last tank standing — VICTORY!`); }
+    } else {
+      await addLog('battle', `${r.shooter} shot ${r.target} — ${r.hp} HP left.`);
+      toast(`Direct hit on ${r.target}!`, 'ok', 2200);
+    }
+  }, 'Shoot');
+}
+
+function doGift(targetPid) {
+  return act(async () => {
+    const r = await gameTx(g => {
+      const u = requireMyActiveUnit(g);
+      if (targetPid === state.me.pid) fail("You can't gift AP to yourself.");
+      const t = g.units && g.units[targetPid];
+      if (!t || !t.alive) fail('You can only gift AP to a living player.');
+      if ((u.ap || 0) < ACTION_COST) fail('Not enough AP to gift (costs 1 AP).');
+      if (GIFT_REQUIRES_RANGE && !inRange(t.x - u.x, t.y - u.y, u.range)) fail(`${t.name} is out of range for gifting.`);
+      u.ap -= ACTION_COST; t.ap = (t.ap || 0) + 1;
+      return { from: u.name, to: t.name };
+    });
+    await addLog('diplo', `${r.from} gifted 1 AP to ${r.to}.`);
+    toast(`Gifted 1 AP to ${r.to}.`, 'ok', 2200);
+  }, 'Gift AP');
+}
+
+function doUpgrade() {
+  return act(async () => {
+    const r = await gameTx(g => {
+      const u = requireMyActiveUnit(g);
+      if (u.range >= MAX_RANGE) fail(`Range is already at the maximum (${MAX_RANGE}).`);
+      if ((u.ap || 0) < UPGRADE_COST) fail('Not enough AP to upgrade (costs 2 AP).');
+      u.ap -= UPGRADE_COST; u.range += 1;
+      return { name: u.name, range: u.range };
+    });
+    await addLog('battle', `${r.name} upgraded their range to ${r.range}.`);
+    toast(`Range upgraded to ${r.range}.`, 'ok', 2200);
+  }, 'Upgrade Range');
+}
+
+function doVote(targetPid) {
+  return act(async () => {
+    const r = await gameTx((g, now) => {
+      if (!state.me) fail('Please sign in first.');
+      if (g.status !== 'active') fail('Voting is closed — the game is not running.');
+      const u = g.units && g.units[state.me.pid];
+      if (!u) fail('You are not part of this game.');
+      if (u.alive) fail('Only eliminated players sit on the jury.');
+      const t = g.units[targetPid];
+      if (!t || !t.alive) fail('You can only vote for a surviving player.');
+      const day = juryDay(g, now);
+      g.jury = g.jury || { resolved: 0 };
+      g.jury.votes = g.jury.votes || {};
+      const prev = g.jury.votes[state.me.pid];
+      if (prev && prev.d === day && prev.t === targetPid) fail(`You already voted for ${t.name} today.`);
+      g.jury.votes[state.me.pid] = { t: targetPid, d: day };
+      return { voter: u.name, target: t.name, changed: !!(prev && prev.d === day) };
+    });
+    await addLog('jury', `${r.voter} ${r.changed ? 'changed their jury vote to' : 'cast a jury vote for'} ${r.target}.`);
+    toast(`Vote recorded for ${r.target}.`, 'ok', 2200);
+  }, 'Jury vote');
+}
+
+// Claim scheduled AP / jury results whenever they're due (any open client can do it, transaction prevents double-claims)
+let claimBusy = false, lastClaimTry = 0;
+function scheduledWorkDue(now) {
+  const g = state.game;
+  if (!g || g.status !== 'active' || typeof g.startedAt !== 'number') return false;
+  if (((g.jury && g.jury.resolved) || 0) < juryDay(g, now)) return true;
+  const due = dueTicks(g, now);
+  return aliveUnits(g).some(([, u]) => (u.ticks || 0) < due);
+}
+async function claimScheduled() {
+  if (claimBusy || !state.db) return;
+  const now = serverNow();
+  if (!scheduledWorkDue(now) || now - lastClaimTry < 4000) return;
+  claimBusy = true; lastClaimTry = now;
+  try {
+    await new Promise(r => setTimeout(r, Math.random() * 1200));   // stagger clients
+    await gameTx(() => null, { requireScheduledChange: true });
+  } catch (e) {
+    if (!(e instanceof RuleError)) handleErr(e, 'Scheduled AP');
+  } finally { claimBusy = false; }
+}
+
+// ======================================================================
+// 10) ACCOUNTS (name + 4-digit PIN, kept in localStorage)
+// ======================================================================
+async function login(evt) {
+  evt.preventDefault();
+  const name = $('#inName').value.trim().replace(/\s+/g, ' ');
+  const pin = $('#inPin').value.trim();
+  if (name.length < 2 || name.length > 16) return toast('Display name must be 2–16 characters.', 'error');
+  if (!/^\d{4}$/.test(pin)) return toast('PIN must be exactly 4 digits.', 'error');
+  const pid = slug(name);
+  if (pid.length < 2) return toast('Use at least 2 letters or numbers in your name.', 'error');
+  const btn = $('#btnLogin');
+  btn.disabled = true;
+  try {
+    const pinHash = await sha(`ttt-pin:${pid}:${pin}`);
+    const snap = await get(ref(state.db, `${ROOT}/players/${pid}`));
+    if (snap.exists()) {
+      if (snap.val().pinHash !== pinHash) return toast('That name is already taken and the PIN does not match.', 'error');
+      saveSession(pid, pinHash, snap.val());
+      toast(`Welcome back, ${snap.val().name}!`, 'ok');
+      return;
+    }
+    let taken = false, created = null;
+    const res = await runTransaction(ref(state.db, ROOT + '/players'), ps => {
+      ps = ps || {};
+      taken = false; created = null;
+      if (ps[pid]) { taken = true; return; }
+      const used = new Set(Object.values(ps).map(p => p && p.flag));
+      const free = [];
+      for (let i = 0; i < FLAGS.length; i++) if (!used.has(i)) free.push(i);
+      const flag = free.length ? free[Math.floor(Math.random() * free.length)] : Math.floor(Math.random() * FLAGS.length);
+      created = { name, pinHash, flag, joinedAt: serverNow() };
+      ps[pid] = created;
+      return ps;
+    }, { applyLocally: false });
+    if (taken) return toast('Someone just enlisted with that name. Pick another, or use their PIN.', 'error');
+    if (!res.committed) return toast('Could not create your account — please try again.', 'error');
+    saveSession(pid, pinHash, created);
+    toast(`Enlisted! You've been issued a battle flag, ${name}.`, 'ok');
+    const g = state.game;
+    addLog('system', g && g.status === 'active' ? `${name} enlisted (will deploy next round).` : `${name} enlisted in the lobby.`);
+  } catch (e) {
+    handleErr(e, 'Login');
+  } finally { btn.disabled = false; }
+}
+function saveSession(pid, pinHash, record) {
+  state.session = { pid, pinHash };
+  // The players listener can lag a moment behind the write; merge the known record so we don't log ourselves out.
+  if (record && !state.players[pid]) state.players = { ...state.players, [pid]: record };
+  try { localStorage.setItem('ttt_session', JSON.stringify(state.session)); } catch (_) {}
+  validateSession();
+}
+function logout() {
+  state.session = null; state.me = null; state.selected = false; state.target = null;
+  try { localStorage.removeItem('ttt_session'); } catch (_) {}
+  renderAll();
+}
+function validateSession() {
+  const s = state.session;
+  if (!s || !state.playersLoaded) { state.me = null; renderAll(); return; }
+  const p = state.players[s.pid];
+  if (p && p.pinHash === s.pinHash) {
+    state.me = { pid: s.pid };
+  } else {
+    if (state.me) toast('Your account was removed by the host. Please sign in again.', 'warn');
+    state.session = null; state.me = null;
+    try { localStorage.removeItem('ttt_session'); } catch (_) {}
+  }
+  renderAll();
+}
+
+// ======================================================================
+// 11) MODALS
+// ======================================================================
+function openModal(html, { dismissable = true } = {}) {
+  const ov = document.createElement('div');
+  ov.className = 'overlay';
+  ov.innerHTML = `<div class="modal">${html}</div>`;
+  ov.addEventListener('click', e => {
+    if ((dismissable && e.target === ov) || e.target.closest('[data-close]')) closeModal(ov);
+  });
+  $('#modalRoot').appendChild(ov);
+  const first = ov.querySelector('input,select');
+  if (first) setTimeout(() => first.focus(), 30);
+  return ov;
+}
+function closeModal(ov) {
+  if (!ov) return;
+  ov.remove();
+  if (ov === state.adminEl) state.adminEl = null;
+}
+function confirmBox({ title, body, ok = 'Confirm', danger = false, checkbox = null }) {
+  return new Promise(resolve => {
+    const ov = openModal(`<h2>${title}</h2><div class="muted">${body}</div>
+      ${checkbox ? `<label class="chk"><input type="checkbox" id="cbx"> ${checkbox}</label>` : ''}
+      <div class="mact"><button class="btn ghost" data-r="0">Cancel</button><button class="btn ${danger ? 'danger' : 'primary'}" data-r="1">${ok}</button></div>`, { dismissable: false });
+    ov.addEventListener('click', e => {
+      const b = e.target.closest('[data-r]');
+      if (!b) return;
+      const cb = ov.querySelector('#cbx');
+      closeModal(ov);
+      resolve({ ok: b.dataset.r === '1', checked: !!(cb && cb.checked) });
+    });
+  });
+}
+
+// ======================================================================
+// 12) HOST ADMIN PANEL (password set on first use, stored as a hash)
+// ======================================================================
+async function openAdmin() {
+  if (!state.db) return toast('Firebase is not connected yet.', 'error');
+  let passHash = null;
+  try { passHash = (await get(ref(state.db, ROOT + '/admin/passHash'))).val(); }
+  catch (e) { return handleErr(e, 'Admin'); }
+  let cached = null;
+  try { cached = sessionStorage.getItem('ttt_admin'); } catch (_) {}
+  if (passHash && cached === passHash) return showAdminPanel();
+  const first = !passHash;
+  const ov = openModal(`<div class="mhead"><h2>${first ? 'Set Host Password' : 'Host Login'}</h2><button class="x" data-close>×</button></div>
+    <p class="muted">${first ? 'No host password exists yet. The password you set now protects all host controls on every device. It is stored only as a hash in Firebase.' : 'Enter the host password to open the Admin Panel.'}</p>
+    <form id="admForm">
+      <label>Password<input type="password" id="ap1" autocomplete="off"></label>
+      ${first ? '<label>Confirm password<input type="password" id="ap2" autocomplete="off"></label>' : ''}
+      <div class="mact"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn primary" type="submit">${first ? 'Set Password' : 'Unlock'}</button></div>
+    </form>`);
+  ov.querySelector('#admForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const p1 = ov.querySelector('#ap1').value;
+    try {
+      if (first) {
+        const p2 = ov.querySelector('#ap2').value;
+        if (p1.length < 4) return toast('Use at least 4 characters for the host password.', 'error');
+        if (p1 !== p2) return toast('Passwords do not match.', 'error');
+        const h = await sha('ttt-admin:' + p1);
+        const res = await runTransaction(ref(state.db, ROOT + '/admin/passHash'), cur => (cur ? undefined : h), { applyLocally: false });
+        if (!res.committed) return toast('A host password was just set by someone else. Use that one.', 'error');
+        try { sessionStorage.setItem('ttt_admin', h); } catch (_) {}
+        toast('Host password set.', 'ok');
+      } else {
+        const h = await sha('ttt-admin:' + p1);
+        if (h !== passHash) return toast('Incorrect host password.', 'error');
+        try { sessionStorage.setItem('ttt_admin', h); } catch (_) {}
+        toast('Admin Panel unlocked.', 'ok');
+      }
+      closeModal(ov);
+      showAdminPanel();
+    } catch (err) { handleErr(err, 'Admin password'); }
+  });
+}
+
+function adminHTML() {
+  const g = state.game, s = settingsOf(g);
+  const active = !!(g && g.status === 'active');
+  const nPlayers = Object.keys(state.players || {}).length;
+  const status = !g || g.status === 'lobby' ? `Lobby — ${nPlayers} player${nPlayers === 1 ? '' : 's'} enlisted.`
+    : g.status === 'active' ? `Round ${g.round || 1} in progress — ${aliveUnits(g).length} tank(s) alive.`
+    : `Round ${g.round || 1} is over. Start a new game or reset.`;
+  return `<div class="mhead"><h2>Admin Panel</h2><button class="x" data-close>×</button></div>
+    <p class="muted small">${esc(status)}</p>
+    <div class="adm-sec"><h4>GAME SETTINGS ${active ? '<span class="pill warn">LOCKED DURING GAME</span>' : ''}</h4>
+      <div class="row2">
+        <label>Grid Size<select id="selGrid" ${active ? 'disabled' : ''}>${GRID_SIZES.map(n => `<option value="${n}" ${n === s.grid ? 'selected' : ''}>${n} × ${n}</option>`).join('')}</select></label>
+        <label>AP Interval Timer<select id="selInt" ${active ? 'disabled' : ''}>${INTERVALS.map(([ms, l]) => `<option value="${ms}" ${ms === s.interval ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      </div>
+      <p class="muted small">Every surviving tank gets +1 AP each interval. The jury bonus resolves every 24 hours from the start.</p>
+    </div>
+    <div class="adm-sec"><h4>CONTROLS</h4>
+      <div class="adm-btns">
+        <button class="btn primary" id="admStart" ${active || nPlayers < 2 ? 'disabled' : ''} title="${nPlayers < 2 ? 'Need at least 2 players' : ''}">Start Game</button>
+        <button class="btn" id="admGrant" ${active ? '' : 'disabled'}>Grant +1 AP to All</button>
+        <button class="btn danger" id="admReset">Reset Game</button>
+      </div>
+    </div>
+    <div class="adm-sec"><h4>TOOLS</h4>
+      <div class="adm-btns">
+        <button class="btn ghost" id="admDbg">Debug Console</button>
+        <button class="btn ghost" id="admLock">Lock Admin</button>
+      </div>
+    </div>`;
+}
+function showAdminPanel() {
+  if (state.adminEl) { renderAdmin(); return; }
+  const ov = openModal(adminHTML());
+  state.adminEl = ov;
+  ov.addEventListener('change', e => {
+    if (e.target.id === 'selGrid' || e.target.id === 'selInt') saveSettings();
+  });
+  ov.addEventListener('click', e => {
+    const id = e.target.closest('button') && e.target.closest('button').id;
+    if (id === 'admStart') startGame();
+    else if (id === 'admGrant') grantAll();
+    else if (id === 'admReset') resetGame();
+    else if (id === 'admDbg') { closeModal(ov); window.TTTDebug.toggle(true); }
+    else if (id === 'admLock') { try { sessionStorage.removeItem('ttt_admin'); } catch (_) {} closeModal(ov); toast('Admin Panel locked.', 'info'); }
+  });
+}
+function renderAdmin() {
+  if (!state.adminEl) return;
+  const m = state.adminEl.querySelector('.modal');
+  if (m) m.innerHTML = adminHTML();
+}
+
+async function saveSettings() {
+  const ov = state.adminEl; if (!ov) return;
+  const grid = Number(ov.querySelector('#selGrid').value), interval = Number(ov.querySelector('#selInt').value);
+  try {
+    let blocked = false;
+    const res = await runTransaction(gameRef(), g => {
+      blocked = false;
+      g = g || { status: 'lobby' };
+      if (g.status === 'active') { blocked = true; return; }
+      g.settings = { grid, interval };
+      if (!g.status) g.status = 'lobby';
+      return g;
+    }, { applyLocally: false });
+    if (blocked) return toast('Settings are locked while a game is running.', 'error');
+    if (!res.committed) return toast('Settings were not saved — try again.', 'error');
+    toast(`Settings saved: ${grid}×${grid}, +1 AP every ${intervalLabel(interval)}.`, 'ok');
+  } catch (e) { handleErr(e, 'Save settings'); }
+}
+
+function spawnPositions(n, N) {
+  const cells = [];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) cells.push([x, y]);
+  shuffle(cells);
+  for (const minD of [3, 2, 1]) {          // try to spread tanks out, relax if crowded
+    const chosen = [];
+    for (const c of cells) {
+      if (chosen.every(p => Math.max(Math.abs(p[0] - c[0]), Math.abs(p[1] - c[1])) >= minD)) {
+        chosen.push(c);
+        if (chosen.length === n) return chosen;
+      }
+    }
+  }
+  return cells.slice(0, n);
+}
+
+async function startGame() {
+  const players = Object.entries(state.players || {}).filter(([, p]) => p && p.name);
+  if (players.length < 2) return toast('Need at least 2 enlisted players to start.', 'error');
+  const { ok } = await confirmBox({ title: 'Start Game?', body: `Deploy all <b>${players.length}</b> enlisted players at random positions and start the AP clock.`, ok: 'Start Game' });
+  if (!ok) return;
+  try {
+    let err = null, round = 1, grid = 12;
+    const res = await runTransaction(gameRef(), g => {
+      err = null;
+      g = g || {};
+      if (g.status === 'active') { err = 'A game is already running. Reset it first.'; return; }
+      const s = settingsOf(g);
+      if (players.length > s.grid * s.grid) { err = 'Too many players for this grid size.'; return; }
+      const pos = spawnPositions(players.length, s.grid);
+      const units = {};
+      shuffle(players.slice()).forEach(([pid, p], i) => {
+        units[pid] = { name: p.name, flag: Number(p.flag) || 0, x: pos[i][0], y: pos[i][1], hp: START_HP, ap: START_AP, range: START_RANGE, ticks: 0, alive: true };
+      });
+      round = (g.round || 0) + 1; grid = s.grid;
+      return { status: 'active', round, settings: { grid: s.grid, interval: s.interval }, units, jury: { resolved: 0 } };
+    }, { applyLocally: false });
+    if (err) return toast(err, 'error');
+    if (!res.committed) return toast('Game did not start — please try again.', 'error');
+    await set(ref(state.db, ROOT + '/game/startedAt'), serverTimestamp());   // authoritative server-time anchor for AP ticks
+    await addLog('system', `Round ${round} begins! ${players.length} tanks deployed on a ${grid}×${grid} battlefield.`);
+    toast('Game started!', 'ok');
+  } catch (e) { handleErr(e, 'Start game'); }
+}
+
+async function grantAll() {
+  try {
+    const n = await gameTx(g => {
+      if (g.status !== 'active') fail('No game is running.');
+      const alive = aliveUnits(g);
+      alive.forEach(([, u]) => { u.ap = (u.ap || 0) + 1; });
+      return alive.length;
+    });
+    await addLog('system', `Host granted +1 AP to all ${n} surviving tanks.`);
+    toast(`+1 AP granted to ${n} tanks.`, 'ok');
+  } catch (e) { handleErr(e, 'Grant AP'); }
+}
+
+async function resetGame() {
+  const { ok, checked } = await confirmBox({
+    title: 'Reset Game?', danger: true, ok: 'Reset Game',
+    body: 'This ends the current game, clears the board and the battle log, and returns everyone to the lobby. Settings are kept.',
+    checkbox: 'Also remove ALL player accounts (everyone must enlist again)'
+  });
+  if (!ok) return;
+  try {
+    const g = state.game || {};
+    await set(gameRef(), { status: 'lobby', round: g.round || 0, settings: settingsOf(g) });
+    await remove(ref(state.db, ROOT + '/log'));
+    if (checked) await remove(ref(state.db, ROOT + '/players'));
+    state.selected = false; state.target = null;
+    await addLog('system', checked ? 'The host reset the game and cleared all accounts.' : 'The host reset the game. Back to the lobby!');
+    toast('Game reset.', 'ok');
+  } catch (e) { handleErr(e, 'Reset game'); }
+}
+
+// ======================================================================
+// 13) RENDERING
+// ======================================================================
+function showScreen(name) {
+  for (const s of ['loading', 'setup', 'login', 'game']) $('#screen-' + s).hidden = s !== name;
+}
+
+function renderAll() {
+  if (!state.configured) return;
+  if (!state.playersLoaded || !state.gameLoaded) { showScreen('loading'); return; }
+  showScreen(state.me ? 'game' : 'login');
+  renderUserbox();
+  renderHud();
+  if (state.me) { renderBanner(); renderBoard(); renderMe(); renderTarget(); renderRoster(); renderLog(); }
+  renderAdmin();
+}
+
+function renderUserbox() {
+  const box = $('#userbox');
+  if (!state.me) { box.innerHTML = ''; return; }
+  const p = state.players[state.me.pid] || {};
+  box.innerHTML = `${flagSVG(p.flag)}<b>${esc(p.name)}</b><button class="btn sm ghost" id="btnLogout">Sign out</button>`;
+}
+
+function renderHud() {
+  const g = state.game, now = serverNow(), s = settingsOf(g);
+  const st = !g || g.status === 'lobby' ? '<span class="pill">LOBBY</span>'
+    : g.status === 'active' ? `<span class="pill live">LIVE · R${g.round || 1}</span>` : '<span class="pill warn">GAME OVER</span>';
+  $('#hudStatus').innerHTML = st;
+  $('#hudGrid').textContent = `${s.grid}×${s.grid} · ${intervalLabel(s.interval)}`;
+  if (g && g.status === 'active' && typeof g.startedAt === 'number') {
+    const due = dueTicks(g, now);
+    $('#hudAp').textContent = fmtDur(g.startedAt + (due + 1) * s.interval - now);
+    const day = juryDay(g, now);
+    $('#hudJury').textContent = fmtDur(g.startedAt + (day + 1) * JURY_PERIOD_MS - now);
+  } else {
+    $('#hudAp').textContent = g && g.status === 'active' ? 'syncing…' : '—';
+    $('#hudJury').textContent = '—';
+  }
+}
+
+function renderBanner() {
+  const g = state.game, el = $('#banner');
+  if (g && g.status === 'over') {
+    const w = g.winner && g.units && g.units[g.winner];
+    el.innerHTML = w
+      ? `<div class="banner">${flagSVG(w.flag)}<div><div class="muted small">ROUND ${g.round || 1} · VICTORY</div><b>${esc(w.name)} is the last tank standing!</b><div class="muted small">The host can start a new round from the Admin Panel.</div></div></div>`
+      : `<div class="banner"><div><b>Game over.</b><div class="muted small">The host can start a new round from the Admin Panel.</div></div></div>`;
+  } else if (g && g.status === 'active' && state.me && !(g.units && g.units[state.me.pid])) {
+    el.innerHTML = `<div class="banner"><div><b>Spectating</b><div class="muted small">A round was already underway when you enlisted. You'll deploy in the next round.</div></div></div>`;
+  } else el.innerHTML = '';
+}
+
+function sizeBoard(N) {
+  const wrap = $('#boardWrap');
+  const avail = Math.min(wrap.clientWidth || 600, Math.max(300, window.innerHeight - 170));
+  const cell = Math.max(22, Math.min(64, Math.floor((avail - 4) / N) - 2));
+  document.documentElement.style.setProperty('--cell', cell + 'px');
+  $('#board').classList.toggle('compact', cell < 46);
+}
+
+function renderBoard() {
+  const g = state.game, board = $('#board'), lobby = $('#lobbyView');
+  const inPlay = g && (g.status === 'active' || g.status === 'over') && g.units;
+  board.hidden = !inPlay; lobby.hidden = !!inPlay; $('#legend').hidden = !inPlay;
+  if (!inPlay) { renderLobby(); return; }
+  const N = settingsOf(g).grid, now = serverNow();
+  sizeBoard(N);
+  const occ = {};
+  for (const [pid, u] of aliveUnits(g)) occ[u.x + ',' + u.y] = pid;
+  const mine = myUnit();
+  const live = g.status === 'active';
+  const showMine = live && mine && mine.alive && state.selected;
+  const tgt = live && state.target && g.units[state.target] && g.units[state.target].alive ? g.units[state.target] : null;
+  let html = '';
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const cls = ['cell'];
+    if ((x + y) % 2) cls.push('alt');
+    const pid = occ[x + ',' + y];
+    if (showMine) {
+      const dx = x - mine.x, dy = y - mine.y;
+      if (inRange(dx, dy, mine.range)) cls.push('in-range');
+      if (Math.abs(dx) + Math.abs(dy) === 1 && !pid) cls.push('can-move');
+    }
+    if (tgt && pid !== state.target && inRange(x - tgt.x, y - tgt.y, tgt.range)) cls.push('threat');
+    let inner = '', title = coord(x, y);
+    if (pid) {
+      const u = g.units[pid];
+      cls.push('has-unit');
+      if (pid === (state.me && state.me.pid)) { cls.push('mine'); if (state.selected) cls.push('sel'); }
+      else if (showMine && inRange(u.x - mine.x, u.y - mine.y, mine.range)) cls.push('targetable');
+      if (pid === state.target) cls.push('targeted');
+      const ap = effAp(g, u, now);
+      title = `${u.name} — ${u.hp} HP · ${ap} AP · Range ${u.range} · ${coord(x, y)}`;
+      inner = `<div class="unit">${flagSVG(u.flag)}<div class="uname">${esc(u.name)}</div><div class="uhp">${heartsHTML(u.hp)}</div><span class="apb">${ap}</span></div>`;
+    }
+    html += `<div class="${cls.join(' ')}" data-x="${x}" data-y="${y}" title="${esc(title)}">${inner}</div>`;
+  }
+  board.style.gridTemplateColumns = `repeat(${N}, var(--cell))`;
+  board.innerHTML = html;
+}
+
+function renderLobby() {
+  const g = state.game, s = settingsOf(g);
+  const ps = Object.entries(state.players || {}).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0));
+  $('#lobbyView').innerHTML = `<div class="lobby card">
+    <div class="radar"></div>
+    <h2>AWAITING ORDERS</h2>
+    <p class="muted">${ps.length} recruit${ps.length === 1 ? '' : 's'} in the lobby. The host will start the game from the Admin Panel.<br>
+    Next battlefield: <b>${s.grid}×${s.grid}</b> · +1 AP every <b>${intervalLabel(s.interval)}</b></p>
+    <div class="lobby-grid">${ps.map(([pid, p]) => `<div class="lobby-p ${state.me && pid === state.me.pid ? 'me' : ''}">${flagSVG(p.flag)}<b>${esc(p.name)}</b>${state.me && pid === state.me.pid ? '<span class="pill live">YOU</span>' : ''}</div>`).join('')}</div>
+  </div>`;
+}
+
+function renderMe() {
+  const g = state.game, el = $('#meCard'), now = serverNow();
+  const p = state.players[state.me.pid] || {};
+  const u = myUnit();
+  if (!g || g.status === 'lobby' || !g.units || !u) {
+    el.innerHTML = `<h3>YOUR TANK <span class="pill">${g && g.status === 'active' ? 'SPECTATOR' : 'LOBBY'}</span></h3>
+      <div class="me-head">${flagSVG(p.flag)}<div><div class="me-name">${esc(p.name)}</div><div class="muted small">${g && g.status === 'active' ? 'Waiting for the next round.' : 'Waiting for the host to start.'}</div></div></div>
+      <div class="stats"><div class="stat"><div class="sl">HP</div><div class="sv">${START_HP}</div></div><div class="stat"><div class="sl">AP</div><div class="sv ap">${START_AP}</div></div><div class="stat"><div class="sl">RANGE</div><div class="sv rg">${START_RANGE}</div></div></div>
+      <p class="hint">Actions: Move, Shoot and Gift cost 1 AP. Upgrade Range costs 2 AP (max ${MAX_RANGE}).</p>`;
+    return;
+  }
+  if (!u.alive) { renderJury(el, u); return; }
+  const live = g.status === 'active';
+  const ap = effAp(g, u, now);
+  const N = settingsOf(g).grid;
+  const canDir = d => { const [dx, dy] = DIRS[d]; const nx = u.x + dx, ny = u.y + dy; return live && ap >= 1 && nx >= 0 && ny >= 0 && nx < N && ny < N && !unitAt(g, nx, ny); };
+  el.innerHTML = `<h3>YOUR TANK <span class="pill ${live ? 'live' : 'warn'}">${live ? 'ACTIVE' : (g.winner === state.me.pid ? 'WINNER' : 'GAME OVER')}</span></h3>
+    <div class="me-head">${flagSVG(u.flag)}<div style="flex:1;min-width:0"><div class="me-name">${esc(u.name)}</div><div class="muted small mono">Position ${coord(u.x, u.y)}</div></div><div class="hearts-lg">${heartsHTML(u.hp)}</div></div>
+    <div class="stats">
+      <div class="stat"><div class="sl">HP</div><div class="sv">${u.hp}</div></div>
+      <div class="stat"><div class="sl">AP</div><div class="sv ap">${ap}</div></div>
+      <div class="stat"><div class="sl">RANGE</div><div class="sv rg">${u.range}<span class="muted small">/${MAX_RANGE}</span></div></div>
+    </div>
+    <div class="actions">
+      <div class="dpad">
+        <span></span><button data-dir="up" ${canDir('up') ? '' : 'disabled'} title="Move north (1 AP)">▲</button><span></span>
+        <button data-dir="left" ${canDir('left') ? '' : 'disabled'} title="Move west (1 AP)">◀</button><span class="mid">MOVE<br>1 AP</span><button data-dir="right" ${canDir('right') ? '' : 'disabled'} title="Move east (1 AP)">▶</button>
+        <span></span><button data-dir="down" ${canDir('down') ? '' : 'disabled'} title="Move south (1 AP)">▼</button><span></span>
+      </div>
+      <div class="act-col">
+        <button class="btn ${state.selected ? 'primary' : ''}" id="btnSel" ${live ? '' : 'disabled'}>${state.selected ? 'Hide Range' : 'Show Range'}</button>
+        <button class="btn" id="btnUpg" ${live && u.range < MAX_RANGE && ap >= UPGRADE_COST ? '' : 'disabled'}>${u.range >= MAX_RANGE ? 'Range Maxed (5)' : `Upgrade Range · ${UPGRADE_COST} AP`}</button>
+      </div>
+    </div>
+    <p class="hint">Click your tank to show range &amp; moves. Click an enemy to target. Arrow keys / WASD also move.</p>`;
+}
+
+function renderJury(el, u) {
+  const g = state.game, now = serverNow(), live = g.status === 'active';
+  const day = juryDay(g, now);
+  const votes = (g.jury && g.jury.votes) || {};
+  const tally = {};
+  for (const [voter, v] of Object.entries(votes)) {
+    const vu = g.units[voter];
+    if (v && v.d === day && vu && !vu.alive) tally[v.t] = (tally[v.t] || 0) + 1;
+  }
+  const myVote = votes[state.me.pid] && votes[state.me.pid].d === day ? votes[state.me.pid].t : null;
+  const alive = aliveUnits(g).sort((a, b) => a[1].name.localeCompare(b[1].name));
+  const resolveIn = typeof g.startedAt === 'number' ? fmtDur(g.startedAt + (day + 1) * JURY_PERIOD_MS - now) : '—';
+  el.innerHTML = `<h3>JURY MODE <span class="pill dead">ELIMINATED</span></h3>
+    <div class="me-head">${flagSVG(u.flag)}<div><div class="me-name">${esc(u.name)}</div><div class="hearts-lg">${heartsHTML(0)}</div></div></div>
+    ${live ? `<p class="muted small">You sit on the jury. Each day, the surviving tank with the most jury votes receives a bonus <b>+1 AP</b>. You can change your vote until the day closes.</p>
+    <p class="mono small">Jury day ${day + 1} closes in <b style="color:var(--violet)">${resolveIn}</b></p>
+    <div>${alive.map(([pid, t]) => `<div class="jury-row">${flagSVG(t.flag)}<div style="flex:1;min-width:0"><b>${esc(t.name)}</b><div>${heartsHTML(t.hp)}</div></div>
+      <span class="votes">${tally[pid] || 0} vote${(tally[pid] || 0) === 1 ? '' : 's'}</span>
+      <button class="btn sm ${myVote === pid ? 'primary' : ''}" data-vote="${esc(pid)}" ${myVote === pid ? 'disabled' : ''}>${myVote === pid ? 'Voted' : 'Vote'}</button></div>`).join('')}</div>`
+    : `<p class="muted">The game is over.</p>`}`;
+}
+
+function renderTarget() {
+  const g = state.game, el = $('#targetCard'), now = serverNow();
+  const live = g && g.status === 'active';
+  const t = live && state.target && g.units && g.units[state.target];
+  if (!t || !t.alive || state.target === state.me.pid) {
+    if (state.target && (!t || !t.alive)) state.target = null;
+    el.innerHTML = `<h3>TARGET</h3><p class="muted small" style="margin:0">${live ? 'Click any enemy tank on the board (or in the roster) to target it for shooting or gifting AP.' : 'No target.'}</p>`;
+    return;
+  }
+  const u = myUnit();
+  const meAlive = u && u.alive;
+  const ap = meAlive ? effAp(g, u, now) : 0;
+  const inR = meAlive && inRange(t.x - u.x, t.y - u.y, u.range);
+  const giftOk = meAlive && ap >= 1 && (!GIFT_REQUIRES_RANGE || inR);
+  el.innerHTML = `<h3>TARGET <button class="btn sm ghost" id="btnClearTgt">Clear</button></h3>
+    <div class="tgt-row">${flagSVG(t.flag)}<div class="tgt-info"><b>${esc(t.name)}</b><div>${heartsHTML(t.hp)}</div></div>
+      <div class="r-meta">AP <b>${effAp(g, t, now)}</b> · RNG ${t.range}<br>${coord(t.x, t.y)}</div></div>
+    <div class="small" style="margin-top:8px">${meAlive ? (inR ? '<span class="rng-ok">● In your range</span>' : '<span class="rng-no">○ Out of your range</span>') : '<span class="muted">You are not an active tank.</span>'}</div>
+    <div class="tgt-btns">
+      <button class="btn fire" id="btnShoot" ${meAlive && inR && ap >= 1 ? '' : 'disabled'}>Shoot · 1 AP</button>
+      <button class="btn gift" id="btnGift" ${giftOk ? '' : 'disabled'}>Gift AP · 1 AP</button>
+    </div>`;
+}
+
+function renderRoster() {
+  const g = state.game, el = $('#rosterCard'), now = serverNow();
+  if (!g || !g.units || g.status === 'lobby') {
+    const n = Object.keys(state.players || {}).length;
+    el.innerHTML = `<h3>ROSTER <span class="pill">${n} ENLISTED</span></h3><p class="muted small" style="margin:0">Tanks appear here once the host starts the game.</p>`;
+    return;
+  }
+  const day = juryDay(g, now);
+  const tally = {};
+  for (const [voter, v] of Object.entries((g.jury && g.jury.votes) || {})) {
+    const vu = g.units[voter];
+    if (v && v.d === day && vu && !vu.alive) tally[v.t] = (tally[v.t] || 0) + 1;
+  }
+  const rows = Object.entries(g.units).sort((a, b) => (b[1].alive - a[1].alive) || (b[1].hp - a[1].hp) || a[1].name.localeCompare(b[1].name));
+  const aliveN = rows.filter(r => r[1].alive).length;
+  el.innerHTML = `<h3>ROSTER <span class="pill ${g.status === 'active' ? 'live' : ''}">${aliveN} / ${rows.length} ALIVE</span></h3>
+    <div class="roster">${rows.map(([pid, u]) => `<div class="r-row ${u.alive ? '' : 'dead'} ${state.me && pid === state.me.pid ? 'me' : ''} ${pid === state.target ? 'tg' : ''}" data-pid="${esc(pid)}">
+      ${flagSVG(u.flag)}<span class="r-name">${esc(u.name)}${state.me && pid === state.me.pid ? ' <span class="muted small">(you)</span>' : ''}</span>
+      ${u.alive ? `<span>${heartsHTML(u.hp)}</span><span class="r-meta">AP <b>${effAp(g, u, now)}</b> · R${u.range}${tally[pid] ? ` · <span style="color:var(--violet)">${tally[pid]}v</span>` : ''}</span>`
+                : '<span class="r-meta" style="color:var(--violet)">JURY</span>'}
+    </div>`).join('')}</div>`;
+}
+
+const LOG_FILTERS = [['all', 'All'], ['battle', 'Battle'], ['diplo', 'Diplomacy'], ['jury', 'Jury'], ['move', 'Moves'], ['system', 'System']];
+const LOG_LABEL = { battle: 'BATTLE', diplo: 'DIPLO', jury: 'JURY', move: 'MOVE', system: 'SYSTEM' };
+function renderLogChips() {
+  $('#logChips').innerHTML = LOG_FILTERS.map(([k, l]) => `<button class="chip ${state.logFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
+}
+function fmtLogTime(t) {
+  if (typeof t !== 'number') return '--:--';
+  const d = new Date(t - (state.offset || 0)), now = new Date();
+  const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+  return d.toDateString() === now.toDateString() ? hm : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + hm;
+}
+function renderLog() {
+  const el = $('#log');
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
+  const items = state.logs.filter(l => state.logFilter === 'all' || l.k === state.logFilter);
+  el.innerHTML = items.length
+    ? items.map(l => `<div class="log-item k-${esc(l.k)}"><span class="lt">${fmtLogTime(l.t)}</span><span class="lk">${LOG_LABEL[l.k] || 'INFO'}</span><span class="lm">${esc(l.m)}</span></div>`).join('')
+    : '<div class="log-empty">No reports yet.</div>';
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+
+// ======================================================================
+// 14) INPUT HANDLERS
+// ======================================================================
+function onBoardClick(e) {
+  const cell = e.target.closest('.cell');
+  if (!cell || !state.game || state.game.status !== 'active') return;
+  const x = Number(cell.dataset.x), y = Number(cell.dataset.y);
+  const g = state.game, pid = unitAt(g, x, y), mine = myUnit();
+  if (pid && state.me && pid === state.me.pid) { state.selected = !state.selected; renderAll(); return; }
+  if (pid) { state.target = state.target === pid ? null : pid; renderAll(); return; }
+  if (mine && mine.alive && state.selected && Math.abs(x - mine.x) + Math.abs(y - mine.y) === 1) {
+    const dir = x > mine.x ? 'right' : x < mine.x ? 'left' : y > mine.y ? 'down' : 'up';
+    doMove(dir);
+    return;
+  }
+  if (state.target) { state.target = null; renderAll(); }
+}
+
+function bindUI() {
+  $('#loginForm').addEventListener('submit', login);
+  $('#inPin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
+  $('#btnAdmin').addEventListener('click', openAdmin);
+  $('#board').addEventListener('click', onBoardClick);
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) {
+      const row = e.target.closest('.r-row');
+      if (row && state.me && row.dataset.pid !== state.me.pid && state.game && state.game.status === 'active') {
+        const u = state.game.units[row.dataset.pid];
+        if (u && u.alive) { state.target = row.dataset.pid; renderAll(); }
+      }
+      return;
+    }
+    if (b.id === 'btnLogout') logout();
+    else if (b.id === 'btnSel') { state.selected = !state.selected; renderAll(); }
+    else if (b.id === 'btnUpg') doUpgrade();
+    else if (b.id === 'btnShoot' && state.target) doShoot(state.target);
+    else if (b.id === 'btnGift' && state.target) doGift(state.target);
+    else if (b.id === 'btnClearTgt') { state.target = null; renderAll(); }
+    else if (b.dataset.dir) doMove(b.dataset.dir);
+    else if (b.dataset.vote) doVote(b.dataset.vote);
+    else if (b.dataset.f) { state.logFilter = b.dataset.f; renderLogChips(); renderLog(); }
+  });
+  document.addEventListener('keydown', e => {
+    if ($('#modalRoot').children.length) {
+      if (e.key === 'Escape') { const top = $('#modalRoot').lastElementChild; if (top && top.querySelector('[data-close]')) closeModal(top); }
+      return;
+    }
+    if (/^(INPUT|SELECT|TEXTAREA)$/.test((e.target && e.target.tagName) || '')) return;
+    const map = { ArrowUp: 'up', w: 'up', W: 'up', ArrowDown: 'down', s: 'down', S: 'down', ArrowLeft: 'left', a: 'left', A: 'left', ArrowRight: 'right', d: 'right', D: 'right' };
+    const u = myUnit();
+    if (map[e.key] && u && u.alive && state.game.status === 'active') { e.preventDefault(); doMove(map[e.key]); }
+    if (e.key === 'Escape') { state.selected = false; state.target = null; renderAll(); }
+  });
+  let rz;
+  window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.me) renderBoard(); }, 120); });
+  renderLogChips();
+}
+
+// ======================================================================
+// 15) BOOT
+// ======================================================================
+function isConfigured(c) {
+  const json = JSON.stringify(c || {});
+  return !/PASTE_/.test(json) && !!c.apiKey && /^https:\/\//.test(c.databaseURL || '');
+}
+
+async function boot() {
+  bindUI();
+  if (!isConfigured(firebaseConfig)) {
+    window.__TTT_BOOTED = true;
+    showScreen('setup');
+    toast('Paste your Firebase config into index.html to start.', 'warn', 8000);
+    return;
+  }
+  let appMod, dbMod;
+  try {
+    appMod = await import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`);
+    dbMod = await import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-database.js`);
+  } catch (e) {
+    window.__TTT_BOOTED = true;
+    $('#bootMsg').innerHTML = '<b style="color:var(--red)">Could not load Firebase.</b><br>Your network may block gstatic.com. Check the Debug Console (bottom-left).';
+    handleErr(e, 'Loading Firebase SDK');
+    return;
+  }
+  ({ ref, get, set, update, remove, push, onValue, runTransaction, serverTimestamp, query, limitToLast } = dbMod);
+  try {
+    const app = appMod.initializeApp(firebaseConfig);
+    state.db = dbMod.getDatabase(app);
+  } catch (e) {
+    window.__TTT_BOOTED = true;
+    $('#bootMsg').innerHTML = '<b style="color:var(--red)">Firebase config error.</b><br>Double-check the values you pasted (especially databaseURL).';
+    handleErr(e, 'Firebase init');
+    return;
+  }
+  state.configured = true;
+  window.__TTT_BOOTED = true;
+
+  try { const s = JSON.parse(localStorage.getItem('ttt_session') || 'null'); if (s && s.pid && s.pinHash) state.session = s; } catch (_) {}
+
+  const listenErr = what => e => { handleErr(e, 'Listening to ' + what); $('#bootMsg').textContent = 'Could not read game data: ' + friendlyError(e); };
+
+  onValue(ref(state.db, '.info/serverTimeOffset'), s => { state.offset = Number(s.val()) || 0; });
+  onValue(ref(state.db, '.info/connected'), s => {
+    state.connected = !!s.val();
+    const c = $('#conn');
+    c.classList.toggle('on', state.connected);
+    c.title = state.connected ? 'Connected to Firebase' : 'Disconnected — changes will sync when you reconnect';
+  });
+  onValue(ref(state.db, ROOT + '/players'), snap => {
+    state.players = snap.val() || {};
+    state.playersLoaded = true;
+    validateSession();
+  }, listenErr('players'));
+  onValue(gameRef(), snap => {
+    state.game = snap.val();
+    state.gameLoaded = true;
+    const u = myUnit();
+    if (!u || !u.alive || !state.game || state.game.status !== 'active') state.selected = false;
+    renderAll();
+    claimScheduled();
+  }, listenErr('game'));
+  onValue(query(ref(state.db, ROOT + '/log'), limitToLast(150)), snap => {
+    const arr = [];
+    snap.forEach(ch => { const v = ch.val(); if (v && v.m) arr.push(v); });
+    state.logs = arr;
+    if (state.me) renderLog();
+  }, listenErr('log'));
+
+  // 1-second heartbeat: countdowns + claim any scheduled AP / jury results that came due
+  let lastDue = -1;
+  setInterval(() => {
+    try {
+      if (!state.playersLoaded || !state.gameLoaded) return;
+      renderHud();
+      const g = state.game, now = serverNow();
+      const due = dueTicks(g, now) * 1000 + juryDay(g, now);
+      if (due !== lastDue) { lastDue = due; if (state.me) { renderBoard(); renderMe(); renderTarget(); renderRoster(); } }
+      else if (state.me && myUnit() && !myUnit().alive) renderMe();   // jury countdown
+      claimScheduled();
+    } catch (e) { dbg('error', 'Heartbeat: ' + (e.message || e), e.stack); }
+  }, 1000);
+}
+
+boot().catch(e => handleErr(e, 'Boot'));
+</script>
+</body>
+</html>
