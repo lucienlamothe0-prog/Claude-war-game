@@ -311,7 +311,7 @@ main{position:relative;z-index:1;padding:18px}
 .jury-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .jury-row:last-child{border-bottom:0}
 .jury-row .flag{width:30px;height:20px;border-radius:2px;flex:none}
-.votes{font-family:var(--mono);font-size:12px;color:var(--violet);min-width:52px;text-align:right}
+.votes{font-family:var(--mono);font-size:12px;color:var(--violet);min-width:52px;text-align:right;white-space:nowrap}
 
 /* ---------- Log ---------- */
 .chips{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
@@ -393,6 +393,22 @@ main{position:relative;z-index:1;padding:18px}
 .imp-banner .flag{width:36px;height:24px;border-radius:3px}
 .imp-banner .grow{flex:1;min-width:200px}
 .mini-note{font-size:12px;color:var(--muted);margin:6px 0 0}
+.tg{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--text);margin:9px 0 0;letter-spacing:0;cursor:pointer}
+.tg input{width:auto;margin:2px 0 0;flex:none;accent-color:var(--accent)}
+.tg small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+/* ---------- Admin player status roster ---------- */
+.modal.wide{width:min(660px,100%)}
+.ar-list{display:flex;flex-direction:column;gap:4px;max-height:62vh;overflow:auto;margin-top:10px;padding-right:2px}
+.ar-row{display:grid;grid-template-columns:34px minmax(0,1fr) 104px 48px 58px;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;background:#0b1118;border:1px solid var(--line)}
+.ar-row .flag{width:30px;height:20px;border-radius:2px}
+.ar-row.ar-head{background:none;border:0;font-size:10px;letter-spacing:.14em;color:var(--muted);padding:0 8px;position:sticky;top:0}
+.ar-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ar-sub{font-size:11px;color:var(--muted);font-family:var(--mono)}
+.ar-num{font-family:var(--mono);font-weight:800;text-align:center}
+.ar-hp{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-weight:800}
+.ar-hp .heart{width:12px;height:12px}
+.ar-elim{grid-column:3 / span 3;text-align:center}
+.ar-row.dead{opacity:.5;filter:grayscale(1)}
 
 /* ---------- Boot ---------- */
 .boot{text-align:center;color:var(--muted)}
@@ -408,9 +424,9 @@ main{position:relative;z-index:1;padding:18px}
   </div>
   <div class="hud">
     <div class="hud-item"><span class="hl">STATUS</span><span class="hv" id="hudStatus">—</span></div>
-    <div class="hud-item"><span class="hl">NEXT +1 AP</span><span class="hv" id="hudAp">—</span></div>
-    <div class="hud-item"><span class="hl">JURY VOTE</span><span class="hv" id="hudJury">—</span></div>
-    <div class="hud-item"><span class="hl">GRID · INTERVAL</span><span class="hv" id="hudGrid">—</span></div>
+    <div class="hud-item"><span class="hl">NEXT AP DROP</span><span class="hv" id="hudAp">—</span></div>
+    <div class="hud-item"><span class="hl">DAILY DROPS (ET)</span><span class="hv" id="hudJury">—</span></div>
+    <div class="hud-item"><span class="hl">GRID</span><span class="hv" id="hudGrid">—</span></div>
   </div>
   <div class="userbox" id="userbox"></div>
   <button class="btn sm" id="btnAdmin" title="Host controls">Admin Panel</button>
@@ -455,7 +471,7 @@ main{position:relative;z-index:1;padding:18px}
   <section id="screen-login" class="center-screen" hidden>
     <div class="card login-card">
       <h1>ENLIST</h1>
-      <p class="muted">Enter a display name and a 4-digit PIN. New name = new tank. Returning? Use the same name and PIN on any device.</p>
+      <p class="muted">Enter a display name and a 4-digit PIN. New name = new player. Returning? Use the same name and PIN on any device.</p>
       <form id="loginForm" autocomplete="off">
         <label>Display Name<input id="inName" maxlength="16" placeholder="e.g. Maverick" required></label>
         <label>4-Digit PIN<input id="inPin" type="password" inputmode="numeric" pattern="\d{4}" maxlength="4" placeholder="••••" required></label>
@@ -478,7 +494,7 @@ main{position:relative;z-index:1;padding:18px}
         <span><i class="lg-move"></i>Move (1 AP)</span>
         <span><i class="lg-range"></i>Your range</span>
         <span><i class="lg-target"></i>Enemy in range</span>
-        <span><i class="lg-threat"></i>Target's range</span>
+        <span id="lgThreat"><i class="lg-threat"></i>Target's range</span>
       </div>
     </div>
     <aside class="side-col">
@@ -531,14 +547,10 @@ const FIREBASE_VERSION = '10.12.2';
 const ROOT = 'ttt';                    // all game data lives under /ttt
 const START_HP = 3, START_AP = 1, START_RANGE = 3, MAX_RANGE = 5;
 const ACTION_COST = 1, UPGRADE_COST = 2;
-const JURY_PERIOD_MS = 24 * 60 * 60 * 1000;   // jury bonus resolves every 24h after start
 const GIFT_REQUIRES_RANGE = false;           // spec: gift to ANY living player
-const GRID_SIZES = [10, 12, 15, 20];
-const INTERVALS = [
-  [60000, '1 minute (testing)'], [300000, '5 minutes'], [900000, '15 minutes'], [1800000, '30 minutes'],
-  [3600000, '1 hour'], [10800000, '3 hours'], [21600000, '6 hours'], [43200000, '12 hours'], [86400000, '24 hours']
-];
-const DEFAULT_SETTINGS = { grid: 12, interval: 86400000 };
+const GRID_SIZES = [11, 13, 15, 17, 19];
+const TZ = 'America/Detroit';                // AP drop times are wall-clock Eastern Time (DST handled)
+const DEFAULT_SETTINGS = { grid: 13, startAp: START_AP, publicAp: true, showRange: true, announceApLost: true, publicCombat: true, drops: ['12:00', '15:30'] };
 
 // ======================================================================
 // 3) SMALL HELPERS
@@ -589,17 +601,50 @@ async function sha(str) {
 
 const slug = name => name.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 20);
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function fmtDur(ms) {
+const pad2 = n => String(n).padStart(2, '0');
+function fmtHMS(ms) {
   if (!isFinite(ms)) return '—';
-  ms = Math.max(0, ms);
-  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  const p = n => String(n).padStart(2, '0');
-  if (d) return `${d}d ${p(h)}:${p(m)}:${p(sec)}`;
-  if (h) return `${p(h)}:${p(m)}:${p(sec)}`;
-  return `${p(m)}:${p(sec)}`;
+  const s = Math.max(0, Math.floor(ms / 1000));
+  return `${pad2(Math.floor(s / 3600))}:${pad2(Math.floor(s % 3600 / 60))}:${pad2(s % 60)}`;
 }
-function intervalLabel(ms) { const f = INTERVALS.find(i => i[0] === ms); return f ? f[1].replace(' (testing)', '') : fmtDur(ms); }
-const coord = (x, y) => (x < 26 ? String.fromCharCode(65 + x) : 'X' + x) + (y + 1);
+const coord = (x, y) => `(${x + 1}, ${y + 1})`;   // (column, row), top-left square is (1, 1)
+
+// ---- America/Detroit wall-clock helpers (Intl handles daylight-saving changes) ----
+const _tzFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const _tzDay = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' });
+function tzParts(t) {
+  const o = {};
+  for (const p of _tzFmt.formatToParts(new Date(t))) if (p.type !== 'literal') o[p.type] = Number(p.value);
+  if (o.hour === 24) o.hour = 0;
+  return o;
+}
+function tzOffset(t) {                         // ms that Eastern wall-clock time is ahead of UTC at instant t
+  const p = tzParts(t);
+  return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - (t - (((t % 1000) + 1000) % 1000));
+}
+function etToUtc(y, m, d, hh, mm) {            // Eastern wall-clock date/time -> UTC instant (ms)
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  return guess - tzOffset(guess - tzOffset(guess));
+}
+// Every scheduled HH:MM drop instant t with a < t <= b
+function dropsBetween(a, b, drops) {
+  const out = [];
+  if (!(b > a) || !drops || !drops.length) return out;
+  const tm = drops.map(v => v.split(':').map(Number));
+  let { year: y, month: m, day: d } = tzParts(a);
+  for (let i = 0; i < 1500; i++) {
+    for (const [hh, mm] of tm) { const t = etToUtc(y, m, d, hh, mm); if (t > a && t <= b) out.push(t); }
+    if (etToUtc(y, m, d, 0, 0) > b) break;
+    const nd = new Date(Date.UTC(y, m - 1, d + 1)); y = nd.getUTCFullYear(); m = nd.getUTCMonth() + 1; d = nd.getUTCDate();
+  }
+  return out.sort((p, q) => p - q);
+}
+function fmtHM(t) { const p = tzParts(t); return `${pad2(p.hour)}:${pad2(p.minute)}`; }
+function fmtLogTime(t) {                       // [HH:MM:SS.d] from the server timestamp, Eastern Time
+  if (typeof t !== 'number') return '--:--:--.-';
+  const p = tzParts(t);
+  return `${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}.${Math.floor((((t % 1000) + 1000) % 1000) / 100)}`;
+}
 
 // ======================================================================
 // 4) EXACT RANGE FORMULA
@@ -965,70 +1010,93 @@ const state = {
   session: null, me: null,          // me = EFFECTIVE player { pid } (the impersonated one while the host is controlling a puppet)
   realMe: null, imp: null, loginPicker: null,   // realMe = the signed-in account; imp = pid being controlled via Admin Panel
   selected: false, target: null,    // board selection
-  logFilter: 'all', busy: false, adminEl: null
+  logFilter: 'all', busy: false, adminEl: null, rosterEl: null
 };
 let ref, get, set, update, remove, push, onValue, runTransaction, serverTimestamp, query, limitToLast;
 
 const serverNow = () => Date.now() + (state.offset || 0);
-const settingsOf = g => ({ ...DEFAULT_SETTINGS, ...((g && g.settings) || {}) });
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+function normDrops(d) {
+  const arr = Array.isArray(d) ? d : (d && typeof d === 'object' ? Object.values(d) : []);
+  const out = [...new Set(arr.filter(v => typeof v === 'string' && HHMM.test(v)))].sort();
+  return out.length ? out.slice(0, 2) : DEFAULT_SETTINGS.drops.slice();
+}
+function settingsOf(g) {
+  const s = { ...DEFAULT_SETTINGS, ...((g && g.settings) || {}) };
+  s.drops = normDrops(s.drops);
+  s.startAp = Math.min(5, Math.max(0, Math.round(Number(s.startAp))));
+  if (!isFinite(s.startAp)) s.startAp = START_AP;
+  for (const k of ['publicAp', 'showRange', 'announceApLost', 'publicCombat']) s[k] = s[k] !== false;
+  delete s.interval;                                     // old interval-timer setting, no longer used
+  return s;
+}
+const lobbyGrid = s => GRID_SIZES.includes(s.grid) ? s.grid : DEFAULT_SETTINGS.grid;
+// What the current (effective) player may see about another player
+const isMe = pid => !!(state.me && pid === state.me.pid);
+const seeAp = pid => isMe(pid) || settingsOf(state.game).publicAp;
+const seeRange = pid => isMe(pid) || settingsOf(state.game).showRange;
+const seeHp = pid => isMe(pid) || settingsOf(state.game).publicCombat;
 const gameRef = () => ref(state.db, ROOT + '/game');
 function myUnit() { const g = state.game; return (g && g.units && state.me) ? g.units[state.me.pid] || null : null; }
 function aliveUnits(g) { return Object.entries((g && g.units) || {}).filter(([, u]) => u && u.alive); }
 function unitAt(g, x, y) { for (const [pid, u] of aliveUnits(g)) if (u.x === x && u.y === y) return pid; return null; }
-function dueTicks(g, now) {
-  if (!g || g.status !== 'active' || typeof g.startedAt !== 'number') return 0;
-  return Math.floor(Math.max(0, now - g.startedAt) / settingsOf(g).interval);
+// Drops that are due (since lastProcessedDrop) but not yet written to Firebase
+let _pdMemo = { k: '', n: 0 };
+function pendingDrops(g, now) {
+  if (!g || g.status !== 'active' || typeof g.lastProcessedDrop !== 'number') return 0;
+  const drops = settingsOf(g).drops, k = g.lastProcessedDrop + '|' + drops.join(',') + '|' + Math.floor(now / 1000);
+  if (_pdMemo.k !== k) _pdMemo = { k, n: dropsBetween(g.lastProcessedDrop, now, drops).length };
+  return _pdMemo.n;
 }
-function juryDay(g, now) {
-  if (!g || typeof g.startedAt !== 'number') return 0;
-  return Math.floor(Math.max(0, now - g.startedAt) / JURY_PERIOD_MS);
-}
-// AP including any scheduled ticks that are due but not yet written to Firebase
+function nextDropAt(g, now) { return dropsBetween(now, now + 3 * 86400000, settingsOf(g).drops)[0] || null; }
+// AP including any scheduled drops that are due but not yet written to Firebase
 function effAp(g, u, now = serverNow()) {
   if (!u) return 0;
   if (!u.alive) return u.ap || 0;
-  return (u.ap || 0) + Math.max(0, dueTicks(g, now) - (u.ticks || 0));
+  return (u.ap || 0) + pendingDrops(g, now);
+}
+function juryCycle(g) { return (g && g.jury && g.jury.cycle) || 0; }
+// Secret-ballot tally for the current cycle: only eliminated jurors, only living targets
+function juryTally(g) {
+  const cyc = juryCycle(g), tally = {};
+  for (const [voter, v] of Object.entries((g && g.jury && g.jury.votes) || {})) {
+    if (!v || v.c !== cyc) continue;
+    const vu = g.units && g.units[voter], tu = g.units && g.units[v.t];
+    if (!vu || vu.alive || !tu || !tu.alive) continue;
+    tally[v.t] = (tally[v.t] || 0) + 1;
+  }
+  return tally;
 }
 
 // ======================================================================
-// 7) SCHEDULED AP + JURY (pure function, runs inside every transaction)
-//    AP ticks are derived from the server-timestamp anchor `startedAt`,
-//    so ticks missed overnight are credited the next time anyone loads.
+// 7) FIXED WALL-CLOCK AP DROPS + JURY (pure function, runs inside every transaction)
+//    Every HH:MM checkpoint (America/Detroit) between lastProcessedDrop and server
+//    "now" pays +1 AP to each living player and resolves the jury ballot:
+//    +1 AP per 3 votes, stackable. Missed drops are caught up the next time anyone
+//    loads the page; the transaction guarantees only one client pays them out.
 // ======================================================================
 function applyScheduled(g, now) {
-  const res = { ticks: 0, jury: [] };
-  if (!g || g.status !== 'active' || typeof g.startedAt !== 'number') return res;
-  const due = dueTicks(g, now);
-  for (const u of Object.values(g.units || {})) {
-    if (!u || !u.alive) continue;
-    const have = u.ticks || 0;
-    if (due > have) { u.ap = (u.ap || 0) + (due - have); u.ticks = due; res.ticks = Math.max(res.ticks, due - have); }
+  const res = { drops: [], jury: [], migrated: false };
+  if (!g || g.status !== 'active') return res;
+  if (typeof g.lastProcessedDrop !== 'number') {
+    if (typeof g.startedAt !== 'number') return res;      // start anchor not written yet
+    g.lastProcessedDrop = now; res.migrated = true;       // game was started under the old interval timer
+    return res;
   }
-  const day = juryDay(g, now);
-  g.jury = g.jury || { resolved: 0 };
-  let resolved = g.jury.resolved || 0;
-  while (resolved < day) {
-    const tally = {};
-    for (const [voter, v] of Object.entries(g.jury.votes || {})) {
-      if (!v || v.d !== resolved) continue;
-      const vu = g.units && g.units[voter];
-      const tu = g.units && g.units[v.t];
-      if (!vu || vu.alive || !tu || !tu.alive) continue;   // only eliminated jurors, only living targets
-      tally[v.t] = (tally[v.t] || 0) + 1;
+  const times = dropsBetween(g.lastProcessedDrop, now, settingsOf(g).drops);
+  for (const t of times) {
+    const alive = aliveUnits(g);
+    for (const [, u] of alive) u.ap = (u.ap || 0) + 1;
+    res.drops.push({ t, n: alive.length });
+    const tally = juryTally(g);
+    const order = Object.keys(tally).sort((a, b) => (tally[b] - tally[a]) || String(g.units[a].name).localeCompare(String(g.units[b].name)));
+    for (const pid of order) {
+      const k = Math.floor(tally[pid] / 3);
+      if (k > 0) { g.units[pid].ap = (g.units[pid].ap || 0) + k; res.jury.push({ t, name: g.units[pid].name, ap: k, votes: tally[pid] }); }
     }
-    const max = Math.max(0, ...Object.values(tally));
-    if (max > 0) {
-      const top = Object.keys(tally).filter(k => tally[k] === max);
-      const winner = top[Math.floor(Math.random() * top.length)];
-      g.units[winner].ap = (g.units[winner].ap || 0) + 1;
-      res.jury.push({ day: resolved + 1, pid: winner, name: g.units[winner].name, votes: max, tie: top.length > 1 });
-    } else {
-      res.jury.push({ day: resolved + 1, pid: null });
-    }
-    resolved++;
+    g.jury = { cycle: juryCycle(g) + 1 };                  // fresh secret ballot for the next cycle
   }
-  g.jury.resolved = resolved;
-  if (g.jury.votes) for (const [k, v] of Object.entries(g.jury.votes)) if (!v || v.d < resolved) delete g.jury.votes[k];
+  if (times.length) g.lastProcessedDrop = times[times.length - 1];
   return res;
 }
 
@@ -1044,7 +1112,7 @@ async function gameTx(mutator, { requireScheduledChange = false } = {}) {
     try {
       const now = serverNow();
       sched = applyScheduled(g, now);
-      if (requireScheduledChange && !sched.ticks && !sched.jury.length) fail(NOOP);
+      if (requireScheduledChange && !sched.drops.length && !sched.migrated) fail(NOOP);
       out = mutator(g, now);
       return g;
     } catch (e) {
@@ -1059,16 +1127,16 @@ async function gameTx(mutator, { requireScheduledChange = false } = {}) {
   return out;
 }
 
-async function addLog(kind, message) {
-  try { await push(ref(state.db, ROOT + '/log'), { t: serverTimestamp(), k: kind, m: message }); }
+async function addLog(kind, message, at) {
+  try { await push(ref(state.db, ROOT + '/log'), { t: typeof at === 'number' ? at : serverTimestamp(), k: kind, m: message }); }
   catch (e) { dbg('warn', 'Could not write to battle log: ' + (e.message || e)); }
 }
 function logSched(sched) {
   if (!sched) return;
-  if (sched.ticks > 0) addLog('system', sched.ticks === 1 ? 'Supply drop: +1 AP delivered to every surviving tank.' : `Supply drop: +${sched.ticks} AP delivered to every surviving tank (${sched.ticks} missed intervals caught up).`);
-  for (const j of sched.jury) {
-    if (j.pid) addLog('jury', `Jury day ${j.day}: ${j.name} receives +1 AP (${j.votes} vote${j.votes === 1 ? '' : 's'}${j.tie ? ', tie broken at random' : ''}).`);
-    else addLog('jury', `Jury day ${j.day}: no valid votes — no bonus awarded.`);
+  if (sched.migrated) addLog('system', `AP now drops at fixed daily times (${settingsOf(state.game).drops.join(' & ')} ET)`);
+  for (const d of sched.drops) {
+    addLog('system', `AP drop: +1 AP to ${d.n} living player${d.n === 1 ? '' : 's'}`, d.t);
+    for (const j of sched.jury) if (j.t === d.t) addLog('jury', `Jury awarded +${j.ap} AP to ${j.name} (${j.votes} votes)`, d.t);
   }
 }
 
@@ -1096,18 +1164,18 @@ async function act(fn, context) {
 const DIRS = { up: [0, -1, 'north'], down: [0, 1, 'south'], left: [-1, 0, 'west'], right: [1, 0, 'east'] };
 
 function doMove(dir) {
-  const [dx, dy, word] = DIRS[dir];
+  const [dx, dy] = DIRS[dir];
   return act(async () => {
     const r = await gameTx(g => {
       const u = requireMyActiveUnit(g);
       if ((u.ap || 0) < ACTION_COST) fail('Not enough AP to move (costs 1 AP).');
       const N = settingsOf(g).grid, nx = u.x + dx, ny = u.y + dy;
-      if (nx < 0 || ny < 0 || nx >= N || ny >= N) fail("You can't drive off the battlefield.");
+      if (nx < 0 || ny < 0 || nx >= N || ny >= N) fail("You can't move off the board.");
       if (unitAt(g, nx, ny)) fail('That square is occupied.');
       u.ap -= ACTION_COST; u.x = nx; u.y = ny;
       return { name: u.name, x: nx, y: ny };
     });
-    addLog('move', `${r.name} moved ${word} to ${coord(r.x, r.y)}.`);
+    addLog('move', `${r.name} moved to ${coord(r.x, r.y)}`);
   }, 'Move');
 }
 
@@ -1115,14 +1183,15 @@ function doShoot(targetPid) {
   return act(async () => {
     const r = await gameTx((g, now) => {
       const u = requireMyActiveUnit(g);
-      if (targetPid === state.me.pid) fail("You can't shoot yourself.");
+      if (targetPid === state.me.pid) fail("You can't attack yourself.");
       const t = g.units && g.units[targetPid];
-      if (!t || !t.alive) fail('That tank has already been destroyed.');
+      if (!t || !t.alive) fail('That player has already been eliminated.');
       if ((u.ap || 0) < ACTION_COST) fail('Not enough AP to shoot (costs 1 AP).');
       if (!inRange(t.x - u.x, t.y - u.y, u.range)) fail(`${t.name} is out of your range (${u.range}).`);
       u.ap -= ACTION_COST;
       t.hp = Math.max(0, (t.hp || 0) - 1);
-      const out = { shooter: u.name, target: t.name, hp: t.hp, killed: false, lostAp: 0, winner: null };
+      const s = settingsOf(g);
+      const out = { shooter: u.name, target: t.name, killed: false, lostAp: 0, winner: null, pub: s.publicCombat, ann: s.announceApLost };
       if (t.hp === 0) {
         out.killed = true; out.lostAp = t.ap || 0;
         t.alive = false; t.ap = 0;                   // victim's leftover AP is lost
@@ -1135,13 +1204,13 @@ function doShoot(targetPid) {
       }
       return out;
     });
+    if (r.pub) await addLog('battle', `${r.shooter} attacked ${r.target} (-1 HP)`);   // attacks stay secret when Public Combat is OFF
     if (r.killed) {
-      await addLog('battle', `${r.shooter} destroyed ${r.target}!${r.lostAp ? ` ${r.lostAp} AP was lost in the wreckage.` : ''} ${r.target} joins the jury.`);
-      toast(`${r.target} destroyed!`, 'ok');
-      if (r.winner) { await addLog('system', `${r.winner} is the last tank standing — VICTORY!`); }
+      await addLog('battle', `${r.target} was eliminated${r.ann ? ` (lost ${r.lostAp} AP)` : ''}`);
+      toast(`${r.target} was eliminated.`, 'ok');
+      if (r.winner) await addLog('system', `${r.winner} wins the game`);
     } else {
-      await addLog('battle', `${r.shooter} shot ${r.target} — ${r.hp} HP left.`);
-      toast(`Direct hit on ${r.target}!`, 'ok', 2200);
+      toast(`Hit ${r.target} (-1 HP).`, 'ok', 2200);
     }
   }, 'Shoot');
 }
@@ -1158,7 +1227,7 @@ function doGift(targetPid) {
       u.ap -= ACTION_COST; t.ap = (t.ap || 0) + 1;
       return { from: u.name, to: t.name };
     });
-    await addLog('diplo', `${r.from} gifted 1 AP to ${r.to}.`);
+    await addLog('diplo', `${r.from} gifted 1 AP to ${r.to}`);
     toast(`Gifted 1 AP to ${r.to}.`, 'ok', 2200);
   }, 'Gift AP');
 }
@@ -1170,33 +1239,34 @@ function doUpgrade() {
       if (u.range >= MAX_RANGE) fail(`Range is already at the maximum (${MAX_RANGE}).`);
       if ((u.ap || 0) < UPGRADE_COST) fail('Not enough AP to upgrade (costs 2 AP).');
       u.ap -= UPGRADE_COST; u.range += 1;
-      return { name: u.name, range: u.range };
+      return { name: u.name, range: u.range, show: settingsOf(g).showRange };
     });
-    await addLog('battle', `${r.name} upgraded their range to ${r.range}.`);
+    if (r.show) await addLog('battle', `${r.name} upgraded range to ${r.range}`);   // silent when Show Player Range is OFF
     toast(`Range upgraded to ${r.range}.`, 'ok', 2200);
   }, 'Upgrade Range');
 }
 
+// Secret ballot: one vote per juror per AP-drop cycle (changeable until the drop). Never logged.
 function doVote(targetPid) {
   return act(async () => {
-    const r = await gameTx((g, now) => {
+    const r = await gameTx(g => {
       if (!state.me) fail('Please sign in first.');
-      if (g.status !== 'active') fail('Voting is closed — the game is not running.');
+      if (g.status !== 'active') fail('Voting is closed. The game is not running.');
       const u = g.units && g.units[state.me.pid];
       if (!u) fail('You are not part of this game.');
       if (u.alive) fail('Only eliminated players sit on the jury.');
       const t = g.units[targetPid];
       if (!t || !t.alive) fail('You can only vote for a surviving player.');
-      const day = juryDay(g, now);
-      g.jury = g.jury || { resolved: 0 };
+      const cyc = juryCycle(g);
+      g.jury = g.jury || {};
+      g.jury.cycle = cyc;
       g.jury.votes = g.jury.votes || {};
       const prev = g.jury.votes[state.me.pid];
-      if (prev && prev.d === day && prev.t === targetPid) fail(`You already voted for ${t.name} today.`);
-      g.jury.votes[state.me.pid] = { t: targetPid, d: day };
-      return { voter: u.name, target: t.name, changed: !!(prev && prev.d === day) };
+      if (prev && prev.c === cyc && prev.t === targetPid) fail(`You already voted for ${t.name} this cycle.`);
+      g.jury.votes[state.me.pid] = { t: targetPid, c: cyc };
+      return { target: t.name };
     });
-    await addLog('jury', `${r.voter} ${r.changed ? 'changed their jury vote to' : 'cast a jury vote for'} ${r.target}.`);
-    toast(`Vote recorded for ${r.target}.`, 'ok', 2200);
+    toast(`Secret vote recorded for ${r.target}.`, 'ok', 2200);
   }, 'Jury vote');
 }
 
@@ -1204,10 +1274,9 @@ function doVote(targetPid) {
 let claimBusy = false, lastClaimTry = 0;
 function scheduledWorkDue(now) {
   const g = state.game;
-  if (!g || g.status !== 'active' || typeof g.startedAt !== 'number') return false;
-  if (((g.jury && g.jury.resolved) || 0) < juryDay(g, now)) return true;
-  const due = dueTicks(g, now);
-  return aliveUnits(g).some(([, u]) => (u.ticks || 0) < due);
+  if (!g || g.status !== 'active') return false;
+  if (typeof g.lastProcessedDrop !== 'number') return typeof g.startedAt === 'number';
+  return pendingDrops(g, now) > 0;
 }
 async function claimScheduled() {
   if (claimBusy || !state.db) return;
@@ -1270,7 +1339,7 @@ async function login(evt) {
     saveSession(pid, pinHash, created);
     toast(`Enlisted! You've been issued a battle flag, ${name}.`, 'ok');
     const g = state.game;
-    addLog('system', g && g.status === 'active' ? `${name} enlisted (will deploy next round).` : `${name} enlisted in the lobby.`);
+    addLog('system', g && g.status === 'active' ? `${name} joined (will play next round)` : `${name} joined the lobby`);
   } catch (e) {
     handleErr(e, 'Login');
   } finally { btn.disabled = false; }
@@ -1395,15 +1464,15 @@ function updateLoginHint() {
 // ======================================================================
 // 11) MODALS
 // ======================================================================
-function openModal(html, { dismissable = true } = {}) {
+function openModal(html, { dismissable = true, cls = '', focus = true } = {}) {
   const ov = document.createElement('div');
   ov.className = 'overlay';
-  ov.innerHTML = `<div class="modal">${html}</div>`;
+  ov.innerHTML = `<div class="modal ${cls}">${html}</div>`;
   ov.addEventListener('click', e => {
     if ((dismissable && e.target === ov) || e.target.closest('[data-close]')) closeModal(ov);
   });
   $('#modalRoot').appendChild(ov);
-  const first = ov.querySelector('input,select');
+  const first = focus && ov.querySelector('input,select');
   if (first) setTimeout(() => first.focus(), 30);
   return ov;
 }
@@ -1411,6 +1480,7 @@ function closeModal(ov) {
   if (!ov) return;
   ov.remove();
   if (ov === state.adminEl) state.adminEl = null;
+  if (ov === state.rosterEl) state.rosterEl = null;
 }
 function confirmBox({ title, body, ok = 'Confirm', danger = false, checkbox = null }) {
   return new Promise(resolve => {
@@ -1475,9 +1545,13 @@ function adminHTML() {
   const g = state.game, s = settingsOf(g);
   const active = !!(g && g.status === 'active');
   const nPlayers = Object.keys(state.players || {}).length;
-  const status = !g || g.status === 'lobby' ? `Lobby — ${nPlayers} player${nPlayers === 1 ? '' : 's'} enlisted.`
-    : g.status === 'active' ? `Round ${g.round || 1} in progress — ${aliveUnits(g).length} tank(s) alive.`
+  const status = !g || g.status === 'lobby' ? `Lobby: ${nPlayers} player${nPlayers === 1 ? '' : 's'} enlisted.`
+    : g.status === 'active' ? `Round ${g.round || 1} in progress: ${aliveUnits(g).length} player(s) alive.`
     : `Round ${g.round || 1} is over. Start a new game or reset.`;
+  const dis = active ? 'disabled' : '';
+  const grid = active ? s.grid : lobbyGrid(s);
+  const gridOpts = (GRID_SIZES.includes(grid) ? GRID_SIZES : [grid, ...GRID_SIZES]);
+  const tg = (id, on, label, note) => `<label class="tg"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${dis}><span>${label}<small>${note}</small></span></label>`;
   const impOptions = Object.entries(state.players || {}).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name))).map(([pid, p]) => {
     const u = g && g.units && g.units[pid];
     const tag = [p.dummy ? 'dummy' : '', state.realMe && pid === state.realMe.pid ? 'you' : '', u ? (u.alive ? 'alive' : 'eliminated') : ''].filter(Boolean).join(', ');
@@ -1485,17 +1559,29 @@ function adminHTML() {
   }).join('');
   return `<div class="mhead"><h2>Admin Panel</h2><button class="x" data-close>×</button></div>
     <p class="muted small">${esc(status)}</p>
-    <div class="adm-sec"><h4>GAME SETTINGS ${active ? '<span class="pill warn">LOCKED DURING GAME</span>' : ''}</h4>
+    <div class="adm-sec"><h4>GAME SETUP ${active ? '<span class="pill warn">LOCKED DURING GAME</span>' : ''}</h4>
       <div class="row2">
-        <label>Grid Size<select id="selGrid" ${active ? 'disabled' : ''}>${GRID_SIZES.map(n => `<option value="${n}" ${n === s.grid ? 'selected' : ''}>${n} × ${n}</option>`).join('')}</select></label>
-        <label>AP Interval Timer<select id="selInt" ${active ? 'disabled' : ''}>${INTERVALS.map(([ms, l]) => `<option value="${ms}" ${ms === s.interval ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>Grid Size<select id="selGrid" ${dis}>${gridOpts.map(n => `<option value="${n}" ${n === grid ? 'selected' : ''}>${n} × ${n}</option>`).join('')}</select></label>
+        <label>Starting AP<input type="number" id="inStartAp" min="0" max="5" step="1" value="${s.startAp}" ${dis}></label>
       </div>
-      <p class="muted small">Every surviving tank gets +1 AP each interval. The jury bonus resolves every 24 hours from the start.</p>
+      ${tg('tgAp', s.publicAp, 'Public Player AP', 'ON: everyone sees every player\'s AP. OFF: each player only sees their own AP.')}
+      ${tg('tgRange', s.showRange, 'Show Player Range', 'ON: everyone sees range values and can preview other players\' range. OFF: only your own range.')}
+      ${tg('tgLost', s.announceApLost, 'Announce AP Lost on Elimination', 'ON: the log shows how much unspent AP an eliminated player lost.')}
+      ${tg('tgCombat', s.publicCombat, 'Public Combat &amp; Health', 'ON: everyone sees all HP and attacks are logged. OFF: players only see their own HP and attacks stay out of the log.')}
+    </div>
+    <div class="adm-sec"><h4>AP DROP SCHEDULE · AMERICA/DETROIT (ET)</h4>
+      <div class="row2">
+        <label>Drop time 1 (HH:MM)<input id="inDrop1" maxlength="5" placeholder="12:00" value="${esc(s.drops[0] || '')}" autocomplete="off" inputmode="numeric"></label>
+        <label>Drop time 2 (optional)<input id="inDrop2" maxlength="5" placeholder="15:30" value="${esc(s.drops[1] || '')}" autocomplete="off" inputmode="numeric"></label>
+      </div>
+      <div class="adm-btns" style="margin-top:10px"><button class="btn" id="admDrops">Save Drop Times</button></div>
+      <p class="mini-note">24-hour Eastern Time. At each time every living player gets +1 AP and the jury ballot is counted. You can change this before or during a game; any drop already due is paid out first.</p>
     </div>
     <div class="adm-sec"><h4>CONTROLS</h4>
       <div class="adm-btns">
         <button class="btn primary" id="admStart" ${active || nPlayers < 2 ? 'disabled' : ''} title="${nPlayers < 2 ? 'Need at least 2 players' : ''}">Start Game</button>
         <button class="btn" id="admGrant" ${active ? '' : 'disabled'}>Grant +1 AP to All</button>
+        <button class="btn" id="admRoster">Player Status Roster</button>
         <button class="btn danger" id="admReset">Reset Game</button>
       </div>
     </div>
@@ -1512,13 +1598,18 @@ function adminHTML() {
       </div>
     </div>`;
 }
+const SETTING_IDS = ['selGrid', 'inStartAp', 'tgAp', 'tgRange', 'tgLost', 'tgCombat'];
 function showAdminPanel() {
   if (state.adminEl) { renderAdmin(); return; }
-  const ov = openModal(adminHTML());
+  const ov = openModal(adminHTML(), { focus: false });
   state.adminEl = ov;
   ov.addEventListener('change', e => {
-    if (e.target.id === 'selGrid' || e.target.id === 'selInt') { const sel = e.target; saveSettings(); sel.blur(); }
-    else if (e.target.id === 'selImp') { const v = e.target.value; e.target.blur(); setImpersonation(v); }
+    const id = e.target.id;
+    if (SETTING_IDS.includes(id)) { saveSettings(); if (id !== 'inStartAp') e.target.blur(); }
+    else if (id === 'selImp') { const v = e.target.value; e.target.blur(); setImpersonation(v); }
+  });
+  ov.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && (e.target.id === 'inDrop1' || e.target.id === 'inDrop2')) { e.preventDefault(); saveDrops(); }
   });
   ov.addEventListener('click', e => {
     const id = e.target.closest('button') && e.target.closest('button').id;
@@ -1526,33 +1617,110 @@ function showAdminPanel() {
     else if (id === 'admGrant') grantAll();
     else if (id === 'admReset') resetGame();
     else if (id === 'admDummy') spawnDummy();
+    else if (id === 'admDrops') saveDrops();
+    else if (id === 'admRoster') openRosterModal();
     else if (id === 'admDbg') { closeModal(ov); window.TTTDebug.toggle(true); }
-    else if (id === 'admLock') { try { sessionStorage.removeItem('ttt_admin'); } catch (_) {} closeModal(ov); toast('Admin Panel locked.', 'info'); }
+    else if (id === 'admLock') { try { sessionStorage.removeItem('ttt_admin'); } catch (_) {} closeModal(ov); if (state.rosterEl) closeModal(state.rosterEl); toast('Admin Panel locked.', 'info'); }
   });
 }
 function renderAdmin() {
   if (!state.adminEl) return;
   const m = state.adminEl.querySelector('.modal'), ae = document.activeElement;
-  if (m && !(ae && ae.tagName === 'SELECT' && m.contains(ae))) m.innerHTML = adminHTML();   // don't yank an open dropdown
+  if (m && !(ae && /^(SELECT|INPUT)$/.test(ae.tagName) && m.contains(ae))) m.innerHTML = adminHTML();   // don't wipe a field you're editing
+}
+
+// ---- Admin Player Status Roster: always full stats, regardless of the visibility toggles ----
+function adminRosterHTML() {
+  const g = state.game, now = serverNow();
+  const inPlay = !!(g && g.units && g.status !== 'lobby');
+  const rows = inPlay ? Object.entries(g.units).map(([pid, u]) => ({ pid, u, p: state.players[pid] || {} })) : [];
+  rows.sort((a, b) => (Number(!!b.u.alive) - Number(!!a.u.alive)) || String(a.u.name).localeCompare(String(b.u.name)));
+  const waiting = Object.entries(state.players || {}).filter(([pid]) => !(inPlay && g.units[pid])).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
+  const dummy = p => p && p.dummy ? ' <span class="pill">DUMMY</span>' : '';
+  let html = '<div class="ar-row ar-head"><span></span><span>PLAYER</span><span>HP</span><span class="ar-num">AP</span><span class="ar-num">RANGE</span></div>';
+  html += rows.map(({ u, p }) => u.alive
+    ? `<div class="ar-row">${flagSVG(u.flag)}<div style="min-width:0"><div class="ar-name">${esc(u.name)}${dummy(p)}</div><div class="ar-sub">${coord(u.x, u.y)}</div></div><span class="ar-hp">${heartsHTML(u.hp)} ${u.hp}</span><span class="ar-num" style="color:var(--amber)">${effAp(g, u, now)}</span><span class="ar-num" style="color:var(--blue)">${u.range}</span></div>`
+    : `<div class="ar-row dead">${flagSVG(u.flag)}<div class="ar-name">${esc(u.name)}${dummy(p)}</div><span class="ar-elim"><span class="pill dead">ELIMINATED</span></span></div>`).join('');
+  html += waiting.map(([, p]) => `<div class="ar-row">${flagSVG(p.flag)}<div class="ar-name">${esc(p.name)}${dummy(p)}</div><span class="ar-elim"><span class="pill">${inPlay ? 'JOINS NEXT ROUND' : 'IN LOBBY'}</span></span></div>`).join('');
+  if (!rows.length && !waiting.length) html += '<p class="muted small">No players yet.</p>';
+  return html;
+}
+function openRosterModal() {
+  if (state.rosterEl) closeModal(state.rosterEl);
+  const g = state.game, alive = aliveUnits(g).length, total = g && g.units && g.status !== 'lobby' ? Object.keys(g.units).length : 0;
+  state.rosterEl = openModal(`<div class="mhead"><h2>Player Status Roster</h2><button class="x" data-close>×</button></div>
+    <p class="muted small">Admin view: full stats are always shown here, whatever the visibility settings. ${total ? `${alive} of ${total} alive.` : ''} Eliminated players sink to the bottom.</p>
+    <div class="ar-list" id="arList">${adminRosterHTML()}</div>`, { cls: 'wide', focus: false });
+}
+function renderAdminRoster() {
+  const l = state.rosterEl && state.rosterEl.querySelector('#arList');
+  if (l) { const top = l.scrollTop; l.innerHTML = adminRosterHTML(); l.scrollTop = top; }
 }
 
 async function saveSettings() {
   const ov = state.adminEl; if (!ov) return;
-  const grid = Number(ov.querySelector('#selGrid').value), interval = Number(ov.querySelector('#selInt').value);
+  const q = id => ov.querySelector('#' + id);
+  const raw = q('inStartAp').value.trim();
+  if (raw === '') return;                                       // mid-edit: wait for a number
+  let startAp = Math.round(Number(raw));
+  if (!isFinite(startAp) || startAp < 0 || startAp > 5) {
+    startAp = Math.min(5, Math.max(0, isFinite(startAp) ? startAp : START_AP));
+    q('inStartAp').value = startAp;
+    toast('Starting AP must be a whole number from 0 to 5.', 'warn');
+  }
+  const patch = { grid: Number(q('selGrid').value), startAp, publicAp: q('tgAp').checked, showRange: q('tgRange').checked, announceApLost: q('tgLost').checked, publicCombat: q('tgCombat').checked };
   try {
     let blocked = false;
     const res = await runTransaction(gameRef(), g => {
       blocked = false;
       g = g || { status: 'lobby' };
       if (g.status === 'active') { blocked = true; return; }
-      g.settings = { grid, interval };
+      g.settings = { ...settingsOf(g), ...patch };
       if (!g.status) g.status = 'lobby';
       return g;
     }, { applyLocally: false });
-    if (blocked) return toast('Settings are locked while a game is running.', 'error');
-    if (!res.committed) return toast('Settings were not saved — try again.', 'error');
-    toast(`Settings saved: ${grid}×${grid}, +1 AP every ${intervalLabel(interval)}.`, 'ok');
+    if (blocked) return toast('Game setup is locked while a game is running.', 'error');
+    if (!res.committed) return toast('Settings were not saved. Please try again.', 'error');
+    toast('Settings saved.', 'ok', 1800);
   } catch (e) { handleErr(e, 'Save settings'); }
+}
+
+// Drop times can change before or during a game. Mid-game, drops already due are paid under the old times first.
+async function saveDrops() {
+  const ov = state.adminEl; if (!ov) return;
+  const parse = v => {
+    v = String(v || '').trim();
+    if (!v) return null;
+    const m = /^(\d{1,2}):(\d{2})$/.exec(v);
+    if (!m || Number(m[1]) > 23 || Number(m[2]) > 59) return undefined;
+    return pad2(Number(m[1])) + ':' + m[2];
+  };
+  const a = parse(ov.querySelector('#inDrop1').value), b = parse(ov.querySelector('#inDrop2').value);
+  if (a === undefined || b === undefined) return toast('Use 24-hour HH:MM, for example 12:00 or 15:30.', 'error');
+  if (!a && !b) return toast('Set at least one daily drop time.', 'error');
+  const drops = [...new Set([a, b].filter(Boolean))].sort();
+  try {
+    let sched = null, wasActive = false;
+    const res = await runTransaction(gameRef(), g => {
+      sched = null; wasActive = false;
+      g = g || { status: 'lobby' };
+      const now = serverNow();
+      if (g.status === 'active') {
+        wasActive = true;
+        sched = applyScheduled(g, now);                 // settle drops that came due under the old times
+        if (typeof g.lastProcessedDrop === 'number') g.lastProcessedDrop = now;   // new times count from now on
+      }
+      g.settings = { ...settingsOf(g), drops };
+      if (!g.status) g.status = 'lobby';
+      return g;
+    }, { applyLocally: false });
+    if (!res.committed) return toast('Drop times were not saved. Please try again.', 'error');
+    logSched(sched);
+    if (wasActive) await addLog('system', `Host set AP drop times to ${drops.join(' & ')} ET`);
+    const m = state.adminEl && state.adminEl.querySelector('.modal');
+    if (m) { document.activeElement && document.activeElement.blur(); m.innerHTML = adminHTML(); }
+    toast(`AP drops set to ${drops.join(' & ')} ET daily.`, 'ok');
+  } catch (e) { handleErr(e, 'Save drop times'); }
 }
 
 function spawnPositions(n, N) {
@@ -1598,47 +1766,50 @@ function spawnDummy() {
     const dname = created.name, dflag = created.flag;
     let placed = null;
     if (state.game && state.game.status === 'active') {
-      placed = await gameTx((g, now) => {
+      placed = await gameTx(g => {
         if (g.status !== 'active' || (g.units && g.units[pid])) return null;
         const N = settingsOf(g).grid, open = [];
         for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!unitAt(g, x, y)) open.push([x, y]);
         if (!open.length) fail('The grid is full. There is no open square for a dummy player.');
         const [x, y] = pickOne(open);
         g.units = g.units || {};
-        g.units[pid] = { name: dname, flag: dflag, x, y, hp: START_HP, ap: START_AP, range: START_RANGE, ticks: dueTicks(g, now), alive: true };
+        g.units[pid] = { name: dname, flag: dflag, x, y, hp: START_HP, ap: settingsOf(g).startAp, range: START_RANGE, alive: true };
         return { x, y };
       });
     }
-    await addLog('system', placed ? `Dummy tank ${dname} deployed at ${coord(placed.x, placed.y)}.` : `Dummy player ${dname} enlisted in the lobby.`);
-    toast(placed ? `Dummy ${dname} deployed at ${coord(placed.x, placed.y)}.` : `Dummy ${dname} added to the lobby.`, 'ok');
+    await addLog('system', placed ? `Dummy player ${dname} joined at ${coord(placed.x, placed.y)}` : `Dummy player ${dname} joined the lobby`);
+    toast(placed ? `Dummy ${dname} placed at ${coord(placed.x, placed.y)}.` : `Dummy ${dname} added to the lobby.`, 'ok');
   }, 'Spawn dummy');
 }
 
 async function startGame() {
   const players = Object.entries(state.players || {}).filter(([, p]) => p && p.name);
   if (players.length < 2) return toast('Need at least 2 enlisted players to start.', 'error');
-  const { ok } = await confirmBox({ title: 'Start Game?', body: `Deploy all <b>${players.length}</b> enlisted players at random positions and start the AP clock.`, ok: 'Start Game' });
+  const s0 = settingsOf(state.game);
+  const { ok } = await confirmBox({ title: 'Start Game?', body: `Place all <b>${players.length}</b> enlisted players at random positions on a <b>${lobbyGrid(s0)}×${lobbyGrid(s0)}</b> grid with <b>${s0.startAp} AP</b> each, and start the daily AP drops (<b>${esc(s0.drops.join(' & '))} ET</b>).`, ok: 'Start Game' });
   if (!ok) return;
   try {
-    let err = null, round = 1, grid = 12;
+    let err = null, round = 1, grid = 13, drops = s0.drops;
     const res = await runTransaction(gameRef(), g => {
       err = null;
       g = g || {};
       if (g.status === 'active') { err = 'A game is already running. Reset it first.'; return; }
       const s = settingsOf(g);
-      if (players.length > s.grid * s.grid) { err = 'Too many players for this grid size.'; return; }
-      const pos = spawnPositions(players.length, s.grid);
+      grid = lobbyGrid(s); drops = s.drops;
+      if (players.length > grid * grid) { err = 'Too many players for this grid size.'; return; }
+      const pos = spawnPositions(players.length, grid);
       const units = {};
       shuffle(players.slice()).forEach(([pid, p], i) => {
-        units[pid] = { name: p.name, flag: (p.flag === undefined || p.flag === null) ? 0 : p.flag, x: pos[i][0], y: pos[i][1], hp: START_HP, ap: START_AP, range: START_RANGE, ticks: 0, alive: true };
+        units[pid] = { name: p.name, flag: (p.flag === undefined || p.flag === null) ? 0 : p.flag, x: pos[i][0], y: pos[i][1], hp: START_HP, ap: s.startAp, range: START_RANGE, alive: true };
       });
-      round = (g.round || 0) + 1; grid = s.grid;
-      return { status: 'active', round, settings: { grid: s.grid, interval: s.interval }, units, jury: { resolved: 0 } };
+      round = (g.round || 0) + 1;
+      return { status: 'active', round, settings: { ...s, grid }, units, jury: { cycle: 0 } };   // settings are frozen into the game
     }, { applyLocally: false });
     if (err) return toast(err, 'error');
-    if (!res.committed) return toast('Game did not start — please try again.', 'error');
-    await set(ref(state.db, ROOT + '/game/startedAt'), serverTimestamp());   // authoritative server-time anchor for AP ticks
-    await addLog('system', `Round ${round} begins! ${players.length} tanks deployed on a ${grid}×${grid} battlefield.`);
+    if (!res.committed) return toast('Game did not start. Please try again.', 'error');
+    // Authoritative server-time anchors: AP drops are counted from lastProcessedDrop onward
+    await update(gameRef(), { startedAt: serverTimestamp(), lastProcessedDrop: serverTimestamp() });
+    await addLog('system', `Round ${round} started: ${players.length} players on a ${grid}×${grid} grid. AP drops daily at ${drops.join(' & ')} ET`);
     toast('Game started!', 'ok');
   } catch (e) { handleErr(e, 'Start game'); }
 }
@@ -1651,8 +1822,8 @@ async function grantAll() {
       alive.forEach(([, u]) => { u.ap = (u.ap || 0) + 1; });
       return alive.length;
     });
-    await addLog('system', `Host granted +1 AP to all ${n} surviving tanks.`);
-    toast(`+1 AP granted to ${n} tanks.`, 'ok');
+    await addLog('system', `Host granted +1 AP to all ${n} living players`);
+    toast(`+1 AP granted to ${n} players.`, 'ok');
   } catch (e) { handleErr(e, 'Grant AP'); }
 }
 
@@ -1669,7 +1840,7 @@ async function resetGame() {
     await remove(ref(state.db, ROOT + '/log'));
     if (checked) await remove(ref(state.db, ROOT + '/players'));
     state.selected = false; state.target = null;
-    await addLog('system', checked ? 'The host reset the game and cleared all accounts.' : 'The host reset the game. Back to the lobby!');
+    await addLog('system', checked ? 'The host reset the game and cleared all accounts' : 'The host reset the game');
     toast('Game reset.', 'ok');
   } catch (e) { handleErr(e, 'Reset game'); }
 }
@@ -1692,6 +1863,7 @@ function renderAll() {
   renderHud();
   if (state.me) { renderBanner(); renderBoard(); renderMe(); renderTarget(); renderRoster(); renderLog(); }
   renderAdmin();
+  renderAdminRoster();
 }
 
 function renderUserbox() {
@@ -1715,15 +1887,14 @@ function renderHud() {
   const st = !g || g.status === 'lobby' ? '<span class="pill">LOBBY</span>'
     : g.status === 'active' ? `<span class="pill live">LIVE · R${g.round || 1}</span>` : '<span class="pill warn">GAME OVER</span>';
   $('#hudStatus').innerHTML = st;
-  $('#hudGrid').textContent = `${s.grid}×${s.grid} · ${intervalLabel(s.interval)}`;
-  if (g && g.status === 'active' && typeof g.startedAt === 'number') {
-    const due = dueTicks(g, now);
-    $('#hudAp').textContent = fmtDur(g.startedAt + (due + 1) * s.interval - now);
-    const day = juryDay(g, now);
-    $('#hudJury').textContent = fmtDur(g.startedAt + (day + 1) * JURY_PERIOD_MS - now);
+  const N = g && g.status !== 'lobby' && g.units ? s.grid : lobbyGrid(s);
+  $('#hudGrid').textContent = `${N}×${N}`;
+  $('#hudJury').textContent = s.drops.join(' · ');
+  if (g && g.status === 'active' && typeof g.lastProcessedDrop === 'number') {
+    const t = nextDropAt(g, now);
+    $('#hudAp').textContent = t ? `at ${fmtHM(t)} (in ${fmtHMS(t - now)})` : '—';
   } else {
-    $('#hudAp').textContent = g && g.status === 'active' ? 'syncing…' : '—';
-    $('#hudJury').textContent = '—';
+    $('#hudAp').textContent = g && g.status === 'active' ? 'syncing…' : 'starts with the game';
   }
 }
 
@@ -1732,7 +1903,7 @@ function renderBanner() {
   if (g && g.status === 'over') {
     const w = g.winner && g.units && g.units[g.winner];
     el.innerHTML = w
-      ? `<div class="banner">${flagSVG(w.flag)}<div><div class="muted small">ROUND ${g.round || 1} · VICTORY</div><b>${esc(w.name)} is the last tank standing!</b><div class="muted small">The host can start a new round from the Admin Panel.</div></div></div>`
+      ? `<div class="banner">${flagSVG(w.flag)}<div><div class="muted small">ROUND ${g.round || 1} · VICTORY</div><b>${esc(w.name)} wins!</b><div class="muted small">The host can start a new round from the Admin Panel.</div></div></div>`
       : `<div class="banner"><div><b>Game over.</b><div class="muted small">The host can start a new round from the Admin Panel.</div></div></div>`;
   } else if (g && g.status === 'active' && state.me && !(g.units && g.units[state.me.pid])) {
     el.innerHTML = `<div class="banner"><div><b>Spectating</b><div class="muted small">A round was already underway when you enlisted. You'll deploy in the next round.</div></div></div>`;
@@ -1760,6 +1931,8 @@ function renderBoard() {
   const live = g.status === 'active';
   const showMine = live && mine && mine.alive && state.selected;
   const tgt = live && state.target && g.units[state.target] && g.units[state.target].alive ? g.units[state.target] : null;
+  const showTgtRange = !!tgt && seeRange(state.target);   // range preview of other players only when Show Player Range is ON
+  $('#lgThreat').hidden = !settingsOf(g).showRange;
   let html = '';
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const cls = ['cell'];
@@ -1770,7 +1943,7 @@ function renderBoard() {
       if (inRange(dx, dy, mine.range)) cls.push('in-range');
       if (Math.abs(dx) + Math.abs(dy) === 1 && !pid) cls.push('can-move');
     }
-    if (tgt && pid !== state.target && inRange(x - tgt.x, y - tgt.y, tgt.range)) cls.push('threat');
+    if (tgt && showTgtRange && pid !== state.target && inRange(x - tgt.x, y - tgt.y, tgt.range)) cls.push('threat');
     let inner = '', title = coord(x, y);
     if (pid) {
       const u = g.units[pid];
@@ -1778,9 +1951,9 @@ function renderBoard() {
       if (pid === (state.me && state.me.pid)) { cls.push('mine'); if (state.selected) cls.push('sel'); }
       else if (showMine && inRange(u.x - mine.x, u.y - mine.y, mine.range)) cls.push('targetable');
       if (pid === state.target) cls.push('targeted');
-      const ap = effAp(g, u, now);
-      title = `${u.name} — ${u.hp} HP · ${ap} AP · Range ${u.range} · ${coord(x, y)}`;
-      inner = `<div class="unit">${flagSVG(u.flag)}<div class="uname">${esc(u.name)}</div><div class="uhp">${heartsHTML(u.hp)}</div><span class="apb">${ap}</span></div>`;
+      const ap = effAp(g, u, now), sHp = seeHp(pid), sAp = seeAp(pid), sRg = seeRange(pid);
+      title = [u.name, sHp ? `${u.hp} HP` : '', sAp ? `${ap} AP` : '', sRg ? `Range ${u.range}` : '', coord(x, y)].filter(Boolean).join(' · ');
+      inner = `<div class="unit">${flagSVG(u.flag)}<div class="uname">${esc(u.name)}</div>${sHp ? `<div class="uhp">${heartsHTML(u.hp)}</div>` : ''}${sAp ? `<span class="apb">${ap}</span>` : ''}</div>`;
     }
     html += `<div class="${cls.join(' ')}" data-x="${x}" data-y="${y}" title="${esc(title)}">${inner}</div>`;
   }
@@ -1795,7 +1968,7 @@ function renderLobby() {
     <div class="radar"></div>
     <h2>AWAITING ORDERS</h2>
     <p class="muted">${ps.length} recruit${ps.length === 1 ? '' : 's'} in the lobby. The host will start the game from the Admin Panel.<br>
-    Next battlefield: <b>${s.grid}×${s.grid}</b> · +1 AP every <b>${intervalLabel(s.interval)}</b></p>
+    Next game: <b>${lobbyGrid(s)}×${lobbyGrid(s)}</b> grid · start with <b>${s.startAp} AP</b> · +1 AP daily at <b>${esc(s.drops.join(' & '))} ET</b></p>
     <div class="lobby-grid">${ps.map(([pid, p]) => `<div class="lobby-p ${state.me && pid === state.me.pid ? 'me' : ''}">${flagSVG(p.flag)}<b>${esc(p.name)}</b>${state.me && pid === state.me.pid ? '<span class="pill live">YOU</span>' : ''}${p.dummy ? '<span class="pill">DUMMY</span>' : ''}${state.me && pid === state.me.pid ? '<button class="btn sm" data-chflag>Change flag</button>' : ''}</div>`).join('')}</div>
   </div>`;
 }
@@ -1828,9 +2001,9 @@ function renderMe() {
   const p = state.players[state.me.pid] || {};
   const u = myUnit();
   if (!g || g.status === 'lobby' || !g.units || !u) {
-    el.innerHTML = `<h3>YOUR TANK <span class="pill">${g && g.status === 'active' ? 'SPECTATOR' : 'LOBBY'}</span></h3>
+    el.innerHTML = `<h3>YOUR UNIT <span class="pill">${g && g.status === 'active' ? 'SPECTATOR' : 'LOBBY'}</span></h3>
       <div class="me-head">${flagSVG(p.flag)}<div><div class="me-name">${esc(p.name)}</div><div class="muted small">${g && g.status === 'active' ? 'Waiting for the next round.' : 'Waiting for the host to start.'}</div></div></div>
-      <div class="stats"><div class="stat"><div class="sl">HP</div><div class="sv">${START_HP}</div></div><div class="stat"><div class="sl">AP</div><div class="sv ap">${START_AP}</div></div><div class="stat"><div class="sl">RANGE</div><div class="sv rg">${START_RANGE}</div></div></div>
+      <div class="stats"><div class="stat"><div class="sl">HP</div><div class="sv">${START_HP}</div></div><div class="stat"><div class="sl">AP</div><div class="sv ap">${settingsOf(g).startAp}</div></div><div class="stat"><div class="sl">RANGE</div><div class="sv rg">${START_RANGE}</div></div></div>
       <p class="hint">Actions: Move, Shoot and Gift cost 1 AP. Upgrade Range costs 2 AP (max ${MAX_RANGE}).</p>`;
     return;
   }
@@ -1839,7 +2012,7 @@ function renderMe() {
   const ap = effAp(g, u, now);
   const N = settingsOf(g).grid;
   const canDir = d => { const [dx, dy] = DIRS[d]; const nx = u.x + dx, ny = u.y + dy; return live && ap >= 1 && nx >= 0 && ny >= 0 && nx < N && ny < N && !unitAt(g, nx, ny); };
-  el.innerHTML = `<h3>YOUR TANK <span class="pill ${live ? 'live' : 'warn'}">${live ? 'ACTIVE' : (g.winner === state.me.pid ? 'WINNER' : 'GAME OVER')}</span></h3>
+  el.innerHTML = `<h3>YOUR UNIT <span class="pill ${live ? 'live' : 'warn'}">${live ? 'ACTIVE' : (g.winner === state.me.pid ? 'WINNER' : 'GAME OVER')}</span></h3>
     <div class="me-head">${flagSVG(u.flag)}<div style="flex:1;min-width:0"><div class="me-name">${esc(u.name)}</div><div class="muted small mono">Position ${coord(u.x, u.y)}</div></div><div class="hearts-lg">${heartsHTML(u.hp)}</div></div>
     <div class="stats">
       <div class="stat"><div class="sl">HP</div><div class="sv">${u.hp}</div></div>
@@ -1857,28 +2030,22 @@ function renderMe() {
         <button class="btn" id="btnUpg" ${live && u.range < MAX_RANGE && ap >= UPGRADE_COST ? '' : 'disabled'}>${u.range >= MAX_RANGE ? 'Range Maxed (5)' : `Upgrade Range · ${UPGRADE_COST} AP`}</button>
       </div>
     </div>
-    <p class="hint">Click your tank to show range &amp; moves. Click an enemy to target. Arrow keys / WASD also move.</p>`;
+    <p class="hint">Click your unit to show range &amp; moves. Click another player to target them. Arrow keys / WASD also move.</p>`;
 }
 
 function renderJury(el, u) {
   const g = state.game, now = serverNow(), live = g.status === 'active';
-  const day = juryDay(g, now);
-  const votes = (g.jury && g.jury.votes) || {};
-  const tally = {};
-  for (const [voter, v] of Object.entries(votes)) {
-    const vu = g.units[voter];
-    if (v && v.d === day && vu && !vu.alive) tally[v.t] = (tally[v.t] || 0) + 1;
-  }
-  const myVote = votes[state.me.pid] && votes[state.me.pid].d === day ? votes[state.me.pid].t : null;
+  const cyc = juryCycle(g), votes = (g.jury && g.jury.votes) || {}, tally = juryTally(g);
+  const mv = votes[state.me.pid], myVote = mv && mv.c === cyc ? mv.t : null;
   const alive = aliveUnits(g).sort((a, b) => a[1].name.localeCompare(b[1].name));
-  const resolveIn = typeof g.startedAt === 'number' ? fmtDur(g.startedAt + (day + 1) * JURY_PERIOD_MS - now) : '—';
+  const t = live ? nextDropAt(g, now) : null;
   el.innerHTML = `<h3>JURY MODE <span class="pill dead">ELIMINATED</span></h3>
     <div class="me-head">${flagSVG(u.flag)}<div><div class="me-name">${esc(u.name)}</div><div class="hearts-lg">${heartsHTML(0)}</div></div></div>
-    ${live ? `<p class="muted small">You sit on the jury. Each day, the surviving tank with the most jury votes receives a bonus <b>+1 AP</b>. You can change your vote until the day closes.</p>
-    <p class="mono small">Jury day ${day + 1} closes in <b style="color:var(--violet)">${resolveIn}</b></p>
-    <div>${alive.map(([pid, t]) => `<div class="jury-row">${flagSVG(t.flag)}<div style="flex:1;min-width:0"><b>${esc(t.name)}</b><div>${heartsHTML(t.hp)}</div></div>
-      <span class="votes">${tally[pid] || 0} vote${(tally[pid] || 0) === 1 ? '' : 's'}</span>
-      <button class="btn sm ${myVote === pid ? 'primary' : ''}" data-vote="${esc(pid)}" ${myVote === pid ? 'disabled' : ''}>${myVote === pid ? 'Voted' : 'Vote'}</button></div>`).join('')}</div>`
+    ${live ? `<p class="muted small">You sit on the jury. Vote for one surviving player each cycle (you can change it until the drop). At every AP drop, each survivor gets <b>+1 AP for every 3 votes</b>. Ballots are secret: only jurors can see this tally.</p>
+    <p class="mono small">Votes are counted at the next AP drop${t ? `: <b style="color:var(--violet)">${fmtHM(t)} ET</b> (in ${fmtHMS(t - now)})` : ''}</p>
+    <div>${alive.map(([pid, tu]) => { const n = tally[pid] || 0; return `<div class="jury-row">${flagSVG(tu.flag)}<div style="flex:1;min-width:0"><b>${esc(tu.name)}</b>${seeHp(pid) ? `<div>${heartsHTML(tu.hp)}</div>` : ''}</div>
+      <span class="votes">${n} vote${n === 1 ? '' : 's'}${n >= 3 ? ` · +${Math.floor(n / 3)} AP` : ''}</span>
+      <button class="btn sm ${myVote === pid ? 'primary' : ''}" data-vote="${esc(pid)}" ${myVote === pid ? 'disabled' : ''}>${myVote === pid ? 'Voted' : 'Vote'}</button></div>`; }).join('')}</div>`
     : `<p class="muted">The game is over.</p>`}`;
 }
 
@@ -1888,7 +2055,7 @@ function renderTarget() {
   const t = live && state.target && g.units && g.units[state.target];
   if (!t || !t.alive || state.target === state.me.pid) {
     if (state.target && (!t || !t.alive)) state.target = null;
-    el.innerHTML = `<h3>TARGET</h3><p class="muted small" style="margin:0">${live ? 'Click any enemy tank on the board (or in the roster) to target it for shooting or gifting AP.' : 'No target.'}</p>`;
+    el.innerHTML = `<h3>TARGET</h3><p class="muted small" style="margin:0">${live ? 'Click any other player on the board (or in the roster) to target them for shooting or gifting AP.' : 'No target.'}</p>`;
     return;
   }
   const u = myUnit();
@@ -1897,9 +2064,9 @@ function renderTarget() {
   const inR = meAlive && inRange(t.x - u.x, t.y - u.y, u.range);
   const giftOk = meAlive && ap >= 1 && (!GIFT_REQUIRES_RANGE || inR);
   el.innerHTML = `<h3>TARGET <button class="btn sm ghost" id="btnClearTgt">Clear</button></h3>
-    <div class="tgt-row">${flagSVG(t.flag)}<div class="tgt-info"><b>${esc(t.name)}</b><div>${heartsHTML(t.hp)}</div></div>
-      <div class="r-meta">AP <b>${effAp(g, t, now)}</b> · RNG ${t.range}<br>${coord(t.x, t.y)}</div></div>
-    <div class="small" style="margin-top:8px">${meAlive ? (inR ? '<span class="rng-ok">● In your range</span>' : '<span class="rng-no">○ Out of your range</span>') : '<span class="muted">You are not an active tank.</span>'}</div>
+    <div class="tgt-row">${flagSVG(t.flag)}<div class="tgt-info"><b>${esc(t.name)}</b>${seeHp(state.target) ? `<div>${heartsHTML(t.hp)}</div>` : ''}</div>
+      <div class="r-meta">${[seeAp(state.target) ? `AP <b>${effAp(g, t, now)}</b>` : '', seeRange(state.target) ? `RNG ${t.range}` : ''].filter(Boolean).join(' · ')}<br>${coord(t.x, t.y)}</div></div>
+    <div class="small" style="margin-top:8px">${meAlive ? (inR ? '<span class="rng-ok">● In your range</span>' : '<span class="rng-no">○ Out of your range</span>') : '<span class="muted">You are not an active player.</span>'}</div>
     <div class="tgt-btns">
       <button class="btn fire" id="btnShoot" ${meAlive && inR && ap >= 1 ? '' : 'disabled'}>Shoot · 1 AP</button>
       <button class="btn gift" id="btnGift" ${giftOk ? '' : 'disabled'}>Gift AP · 1 AP</button>
@@ -1910,23 +2077,21 @@ function renderRoster() {
   const g = state.game, el = $('#rosterCard'), now = serverNow();
   if (!g || !g.units || g.status === 'lobby') {
     const n = Object.keys(state.players || {}).length;
-    el.innerHTML = `<h3>ROSTER <span class="pill">${n} ENLISTED</span></h3><p class="muted small" style="margin:0">Tanks appear here once the host starts the game.</p>`;
+    el.innerHTML = `<h3>ROSTER <span class="pill">${n} ENLISTED</span></h3><p class="muted small" style="margin:0">Players appear here once the host starts the game.</p>`;
     return;
   }
-  const day = juryDay(g, now);
-  const tally = {};
-  for (const [voter, v] of Object.entries((g.jury && g.jury.votes) || {})) {
-    const vu = g.units[voter];
-    if (v && v.d === day && vu && !vu.alive) tally[v.t] = (tally[v.t] || 0) + 1;
-  }
-  const rows = Object.entries(g.units).sort((a, b) => (b[1].alive - a[1].alive) || (b[1].hp - a[1].hp) || a[1].name.localeCompare(b[1].name));
+  const mine = myUnit(), juror = !!(mine && !mine.alive && g.status === 'active');
+  const tally = juror ? juryTally(g) : {};                 // secret ballot: only jurors see the live tally
+  const rows = Object.entries(g.units).sort((a, b) => (b[1].alive - a[1].alive) || ((seeHp(b[0]) ? b[1].hp : 0) - (seeHp(a[0]) ? a[1].hp : 0)) || a[1].name.localeCompare(b[1].name));
   const aliveN = rows.filter(r => r[1].alive).length;
   el.innerHTML = `<h3>ROSTER <span class="pill ${g.status === 'active' ? 'live' : ''}">${aliveN} / ${rows.length} ALIVE</span></h3>
-    <div class="roster">${rows.map(([pid, u]) => `<div class="r-row ${u.alive ? '' : 'dead'} ${state.me && pid === state.me.pid ? 'me' : ''} ${pid === state.target ? 'tg' : ''}" data-pid="${esc(pid)}">
-      ${flagSVG(u.flag)}<span class="r-name">${esc(u.name)}${state.me && pid === state.me.pid ? ' <span class="muted small">(you)</span>' : ''}</span>
-      ${u.alive ? `<span>${heartsHTML(u.hp)}</span><span class="r-meta">AP <b>${effAp(g, u, now)}</b> · R${u.range}${tally[pid] ? ` · <span style="color:var(--violet)">${tally[pid]}v</span>` : ''}</span>`
+    <div class="roster">${rows.map(([pid, u]) => {
+      const meta = [seeAp(pid) ? `AP <b>${effAp(g, u, now)}</b>` : '', seeRange(pid) ? `R${u.range}` : '', tally[pid] ? `<span style="color:var(--violet)">${tally[pid]}v</span>` : ''].filter(Boolean).join(' · ');
+      return `<div class="r-row ${u.alive ? '' : 'dead'} ${isMe(pid) ? 'me' : ''} ${pid === state.target ? 'tg' : ''}" data-pid="${esc(pid)}">
+      ${flagSVG(u.flag)}<span class="r-name">${esc(u.name)}${isMe(pid) ? ' <span class="muted small">(you)</span>' : ''}</span>
+      ${u.alive ? `${seeHp(pid) ? `<span>${heartsHTML(u.hp)}</span>` : ''}<span class="r-meta">${meta}</span>`
                 : '<span class="r-meta" style="color:var(--violet)">JURY</span>'}
-    </div>`).join('')}</div>`;
+    </div>`; }).join('')}</div>`;
 }
 
 const LOG_FILTERS = [['all', 'All'], ['battle', 'Battle'], ['diplo', 'Diplomacy'], ['jury', 'Jury'], ['move', 'Moves'], ['system', 'System']];
@@ -1934,18 +2099,12 @@ const LOG_LABEL = { battle: 'BATTLE', diplo: 'DIPLO', jury: 'JURY', move: 'MOVE'
 function renderLogChips() {
   $('#logChips').innerHTML = LOG_FILTERS.map(([k, l]) => `<button class="chip ${state.logFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
 }
-function fmtLogTime(t) {
-  if (typeof t !== 'number') return '--:--';
-  const d = new Date(t - (state.offset || 0)), now = new Date();
-  const hm = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-  return d.toDateString() === now.toDateString() ? hm : d.toLocaleDateString([], { month: 'short', day: 'numeric' }) + ' ' + hm;
-}
 function renderLog() {
   const el = $('#log');
   const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
   const items = state.logs.filter(l => state.logFilter === 'all' || l.k === state.logFilter);
   el.innerHTML = items.length
-    ? items.map(l => `<div class="log-item k-${esc(l.k)}"><span class="lt">${fmtLogTime(l.t)}</span><span class="lk">${LOG_LABEL[l.k] || 'INFO'}</span><span class="lm">${esc(l.m)}</span></div>`).join('')
+    ? items.map(l => `<div class="log-item k-${esc(l.k)}"><span class="lt" title="${typeof l.t === 'number' ? esc(_tzDay.format(new Date(l.t)) + ' ET') : ''}">[${fmtLogTime(l.t)}]</span><span class="lk">${LOG_LABEL[l.k] || 'INFO'}</span><span class="lm">${esc(l.m)}</span></div>`).join('')
     : '<div class="log-empty">No reports yet.</div>';
   if (atBottom) el.scrollTop = el.scrollHeight;
 }
@@ -2081,19 +2240,20 @@ async function boot() {
   onValue(query(ref(state.db, ROOT + '/log'), limitToLast(150)), snap => {
     const arr = [];
     snap.forEach(ch => { const v = ch.val(); if (v && v.m) arr.push(v); });
-    state.logs = arr;
+    // order by server timestamp (caught-up AP drops carry the time they were due); ties keep write order
+    state.logs = arr.map((v, i) => [v, i]).sort((a, b) => ((typeof a[0].t === 'number' ? a[0].t : 0) - (typeof b[0].t === 'number' ? b[0].t : 0)) || (a[1] - b[1])).map(x => x[0]);
     if (state.me) renderLog();
   }, listenErr('log'));
 
-  // 1-second heartbeat: countdowns + claim any scheduled AP / jury results that came due
-  let lastDue = -1;
+  // 1-second heartbeat: countdowns + pay out any fixed-time AP drops that came due
+  let lastKey = '';
   setInterval(() => {
     try {
       if (!state.playersLoaded || !state.gameLoaded) return;
       renderHud();
       const g = state.game, now = serverNow();
-      const due = dueTicks(g, now) * 1000 + juryDay(g, now);
-      if (due !== lastDue) { lastDue = due; if (state.me) { renderBoard(); renderMe(); renderTarget(); renderRoster(); } }
+      const key = pendingDrops(g, now) + '|' + (g && g.lastProcessedDrop);
+      if (key !== lastKey) { lastKey = key; if (state.me) { renderBoard(); renderMe(); renderTarget(); renderRoster(); } renderAdminRoster(); }
       else if (state.me && myUnit() && !myUnit().alive) renderMe();   // jury countdown
       claimScheduled();
     } catch (e) { dbg('error', 'Heartbeat: ' + (e.message || e), e.stack); }
