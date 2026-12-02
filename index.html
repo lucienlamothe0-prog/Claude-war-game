@@ -311,6 +311,12 @@ main{position:relative;z-index:1;padding:18px}
 .jury-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .jury-row:last-child{border-bottom:0}
 .jury-row .flag{width:30px;height:20px;border-radius:2px;flex:none}
+.ballots{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.ballots h4{margin:0 0 6px;font-size:10.5px;letter-spacing:.16em;color:var(--violet)}
+.ballot-row{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12.5px;min-width:0}
+.ballot-row .flag{width:24px;height:16px;border-radius:2px;flex:none}
+.ballot-row b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:40%}
+.ballot-row .arw{color:var(--violet);font-weight:800}
 .votes{font-family:var(--mono);font-size:12px;color:var(--violet);min-width:52px;text-align:right;white-space:nowrap}
 
 /* ---------- Log ---------- */
@@ -1127,8 +1133,8 @@ async function gameTx(mutator, { requireScheduledChange = false } = {}) {
   return out;
 }
 
-async function addLog(kind, message, at) {
-  try { await push(ref(state.db, ROOT + '/log'), { t: typeof at === 'number' ? at : serverTimestamp(), k: kind, m: message }); }
+async function addLog(kind, message, at, extra) {
+  try { await push(ref(state.db, ROOT + '/log'), { t: typeof at === 'number' ? at : serverTimestamp(), k: kind, m: message, ...(extra || {}) }); }
   catch (e) { dbg('warn', 'Could not write to battle log: ' + (e.message || e)); }
 }
 function logSched(sched) {
@@ -1246,7 +1252,7 @@ function doUpgrade() {
   }, 'Upgrade Range');
 }
 
-// Secret ballot: one vote per juror per AP-drop cycle (changeable until the drop). Never logged.
+// Secret ballot: one vote per juror per AP-drop cycle (changeable until the drop). Logged as juryOnly.
 function doVote(targetPid) {
   return act(async () => {
     const r = await gameTx(g => {
@@ -1264,8 +1270,10 @@ function doVote(targetPid) {
       const prev = g.jury.votes[state.me.pid];
       if (prev && prev.c === cyc && prev.t === targetPid) fail(`You already voted for ${t.name} this cycle.`);
       g.jury.votes[state.me.pid] = { t: targetPid, c: cyc };
-      return { target: t.name };
+      return { voter: u.name, target: t.name, changed: !!(prev && prev.c === cyc) };
     });
+    // Visible only to eliminated players (see canSeeJuryLogs); survivors only ever see the AP award summary
+    await addLog('jury', r.changed ? `${r.voter} changed vote to ${r.target}` : `${r.voter} voted for ${r.target}`, null, { juryOnly: true });
     toast(`Secret vote recorded for ${r.target}.`, 'ok', 2200);
   }, 'Jury vote');
 }
@@ -2045,8 +2053,22 @@ function renderJury(el, u) {
     <p class="mono small">Votes are counted at the next AP drop${t ? `: <b style="color:var(--violet)">${fmtHM(t)} ET</b> (in ${fmtHMS(t - now)})` : ''}</p>
     <div>${alive.map(([pid, tu]) => { const n = tally[pid] || 0; return `<div class="jury-row">${flagSVG(tu.flag)}<div style="flex:1;min-width:0"><b>${esc(tu.name)}</b>${seeHp(pid) ? `<div>${heartsHTML(tu.hp)}</div>` : ''}</div>
       <span class="votes">${n} vote${n === 1 ? '' : 's'}${n >= 3 ? ` · +${Math.floor(n / 3)} AP` : ''}</span>
-      <button class="btn sm ${myVote === pid ? 'primary' : ''}" data-vote="${esc(pid)}" ${myVote === pid ? 'disabled' : ''}>${myVote === pid ? 'Voted' : 'Vote'}</button></div>`; }).join('')}</div>`
+      <button class="btn sm ${myVote === pid ? 'primary' : ''}" data-vote="${esc(pid)}" ${myVote === pid ? 'disabled' : ''}>${myVote === pid ? 'Voted' : 'Vote'}</button></div>`; }).join('')}</div>
+    ${juryBallotsHTML(g, votes, cyc)}`
     : `<p class="muted">The game is over.</p>`}`;
+}
+
+// Juror-by-juror breakdown of the current cycle (only ever rendered inside the Jury Mode panel)
+function juryBallotsHTML(g, votes, cyc) {
+  const jurors = Object.entries(g.units || {}).filter(([, u]) => u && !u.alive).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
+  const rows = jurors.map(([pid, j]) => {
+    const v = votes[pid], t = v && v.c === cyc && g.units[v.t];
+    const who = `${flagSVG(j.flag)}<b>${esc(j.name)}</b>${isMe(pid) ? ' <span class="muted small">(you)</span>' : ''}`;
+    if (!t) return `<div class="ballot-row">${who}<span class="muted small">Not voted yet</span></div>`;
+    if (!t.alive) return `<div class="ballot-row">${who}<span class="arw">→</span><span class="muted small">${esc(t.name)} (eliminated, vote not counted)</span></div>`;
+    return `<div class="ballot-row">${who}<span class="arw">→</span>${flagSVG(t.flag)}<b>${esc(t.name)}</b></div>`;
+  }).join('');
+  return `<div class="ballots"><h4>CURRENT JURY BALLOTS</h4>${rows}</div>`;
 }
 
 function renderTarget() {
@@ -2099,10 +2121,17 @@ const LOG_LABEL = { battle: 'BATTLE', diplo: 'DIPLO', jury: 'JURY', move: 'MOVE'
 function renderLogChips() {
   $('#logChips').innerHTML = LOG_FILTERS.map(([k, l]) => `<button class="chip ${state.logFilter === k ? 'on' : ''}" data-f="${k}">${l}</button>`).join('');
 }
+// juryOnly log lines (individual jury votes) are shown ONLY to eliminated players (hp <= 0),
+// including the host while impersonating an eliminated juror. Survivors never see them.
+function canSeeJuryLogs() {
+  const u = myUnit();
+  return !!(u && (Number(u.hp) || 0) <= 0);
+}
 function renderLog() {
   const el = $('#log');
   const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 50;
-  const items = state.logs.filter(l => state.logFilter === 'all' || l.k === state.logFilter);
+  const juror = canSeeJuryLogs();
+  const items = state.logs.filter(l => (!l.juryOnly || juror) && (state.logFilter === 'all' || l.k === state.logFilter));
   el.innerHTML = items.length
     ? items.map(l => `<div class="log-item k-${esc(l.k)}"><span class="lt" title="${typeof l.t === 'number' ? esc(_tzDay.format(new Date(l.t)) + ' ET') : ''}">[${fmtLogTime(l.t)}]</span><span class="lk">${LOG_LABEL[l.k] || 'INFO'}</span><span class="lm">${esc(l.m)}</span></div>`).join('')
     : '<div class="log-empty">No reports yet.</div>';
