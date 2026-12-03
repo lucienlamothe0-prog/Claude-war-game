@@ -166,7 +166,13 @@ button{font:inherit}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:15px;white-space:nowrap}
 .brand svg{width:28px;height:28px}
 .brand small{display:block;font-weight:500;letter-spacing:.2em;font-size:9.5px;color:var(--accent)}
-.hud{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.hud{display:flex;gap:6px;flex-wrap:wrap;flex:1}
+.topbar .btn.sm{padding:5px 8px}
+.topbar .brand{letter-spacing:.09em;font-size:14px}
+.topbar .brand small{letter-spacing:.12em}
+.topbar .hud-item{padding:4px 7px}
+.topbar .userbox{gap:6px}
+@media (max-width:1440px){html.admin-on .topbar .brand>div{display:none}}   /* admin's extra Omniscient button: keep the bar on one line */
 .hud-item{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 9px;min-width:0}
 .hud-item .hl{display:block;font-size:9.5px;letter-spacing:.16em;color:var(--muted)}
 .hud-item .hv{font-family:var(--mono);font-size:13px;font-weight:600}
@@ -470,13 +476,61 @@ details.adm-sec[open]>summary{margin-bottom:4px}
 .council-ctl{display:flex;gap:6px;align-items:center;flex:none}
 .council-ctl select{width:auto;max-width:118px;margin:0;padding:4px 6px;font-size:12.5px}
 .status-notes{display:flex;flex-direction:column;gap:3px;margin:-4px 0 10px;font-size:12px}
+.warn-note{color:var(--amber);background:rgba(242,181,68,.12);border:1px solid rgba(242,181,68,.45);border-radius:8px;padding:6px 10px;font-size:12.5px;margin:8px 0 2px}
+/* ======================================================================
+   LIGHT THEME — "Grassy Battlefield" (per player, html[data-theme="light"])
+   ====================================================================== */
+html[data-theme="light"]{
+  --bg:#f3efe6; --panel:#faf7f0; --panel2:#fffdf8; --line:#ddd5c4; --line2:#c8bea9;
+  --text:#2b2e29; --muted:#5d6459; --dim:#868b80;
+  --accent:#2f9b67; --accent-d:#247a51; --amber:#a8650f; --red:#c93a4c; --blue:#2c69ad; --violet:#7449c2;
+}
+html[data-theme="light"] body{background:linear-gradient(#f6f2ea,#ebe5d8)}
+html[data-theme="light"] body::before{background-image:linear-gradient(rgba(90,110,70,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(90,110,70,.05) 1px,transparent 1px)}
+html[data-theme="light"] .topbar{background:rgba(250,247,240,.92)}
+html[data-theme="light"] .card,html[data-theme="light"] .panel,html[data-theme="light"] .modal,html[data-theme="light"] .chat-panel,html[data-theme="light"] .chat-tab{box-shadow:0 8px 24px rgba(80,70,50,.12)}
+html[data-theme="light"] input,html[data-theme="light"] select,html[data-theme="light"] .fp-btn{background:#fff}
+html[data-theme="light"] .fp-pop{background:#fffdf8;box-shadow:0 12px 30px rgba(80,70,50,.18)}
+html[data-theme="light"] .fp-row:hover:not(.taken),html[data-theme="light"] .r-row:hover,html[data-theme="light"] .chat-room:hover,html[data-theme="light"] label.pick-row:hover{background:#eef0e6}
+html[data-theme="light"] .btn:hover:not(:disabled){background:#f1ede3;border-color:#b2a78f}
+html[data-theme="light"] .btn.primary{color:#fff} html[data-theme="light"] .btn.primary:hover:not(:disabled){background:#38ad75;border-color:#38ad75}
+html[data-theme="light"] .btn.danger{background:#fbe5e8;border-color:#e3a3ad;color:#9b2033}
+html[data-theme="light"] .btn.gift{background:#e4eef9;border-color:#9fbfe2;color:#1f4f85}
+html[data-theme="light"] .stat,html[data-theme="light"] .log-item,html[data-theme="light"] .msg,html[data-theme="light"] .ar-row,html[data-theme="light"] .lobby-p{background:#f5f1e8}
+html[data-theme="light"] .ar-row.ar-head{background:none}
+html[data-theme="light"] .msg.mine{background:#e2f1e7;border-color:rgba(47,155,103,.4)}
+html[data-theme="light"] .dpad button{background:#f5f1e8}
+html[data-theme="light"] .dpad button:hover:not(:disabled){background:#e3f1e8}
+html[data-theme="light"] .chip.on{background:#ebe5d8;border-color:#b2a78f}
+html[data-theme="light"] .toast{background:#fffdf8;box-shadow:0 10px 30px rgba(80,70,50,.2)}
+html[data-theme="light"] .overlay{background:rgba(70,62,48,.35)}
+html[data-theme="light"] .tag,html[data-theme="light"] .gicon{background:#dfe8f3}
+html[data-theme="light"] .heart.empty{stroke:#a9a28f}
+html[data-theme="light"] .k-move .lk{color:var(--accent-d)}
+/* grassy board */
+html[data-theme="light"] #board{background:#9db589;border-color:#9db589;box-shadow:0 0 0 1px #8aa375,0 18px 40px rgba(80,90,50,.18)}
+html[data-theme="light"] .cell{background:#d8e8c8}
+html[data-theme="light"] .cell.alt{background:#cde0ba}
+html[data-theme="light"] .cell.in-range{background:#efe1b0;box-shadow:inset 0 0 0 1px rgba(168,101,15,.45)}
+html[data-theme="light"] .cell.can-move{background:#b8e2c4;box-shadow:inset 0 0 0 2px rgba(47,155,103,.75)}
+html[data-theme="light"] .unit{background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.55),transparent 70%)}
+html[data-theme="light"] .uname{color:#1f261b;text-shadow:0 1px 1px rgba(255,255,255,.85)}
+html[data-theme="light"] .apb,html[data-theme="light"] .rgb,html[data-theme="light"] .tmb{text-shadow:0 1px 1px rgba(255,255,255,.85)}
+html[data-theme="light"] .apb{color:#a8650f}
+/* misty fog */
+html[data-theme="light"] .cell.fog-haze::before{background:rgba(255,255,255,.42);box-shadow:inset 0 0 6px rgba(255,255,255,.6)}
+html[data-theme="light"] .cell.fog-deep::before{background:rgba(248,250,245,.85)}
+html[data-theme="light"] .cell.fog-deep.alt::before{background:#eef2ea}
+html[data-theme="light"] .blob svg{fill:#6f7c88}
+html[data-theme="light"] .lg-haze{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px #c8d1bd}
+html[data-theme="light"] .lg-fog{background:#eef2ea;box-shadow:inset 0 0 0 1px #c8d1bd}
 .tg{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--text);margin:9px 0 0;letter-spacing:0;cursor:pointer}
 .tg input{width:auto;margin:2px 0 0;flex:none;accent-color:var(--accent)}
 .tg small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
 /* ---------- Admin player status roster ---------- */
 .modal.wide{width:min(720px,100%)}
 .ar-list{display:flex;flex-direction:column;gap:4px;max-height:62vh;overflow:auto;margin-top:10px;padding-right:2px}
-.ar-row{display:grid;grid-template-columns:34px minmax(0,1fr) 100px 40px 52px 32px 40px;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;background:#0b1118;border:1px solid var(--line)}
+.ar-row{display:grid;grid-template-columns:34px minmax(0,1fr) 100px 40px 52px 44px 40px;gap:8px;align-items:center;padding:7px 8px;border-radius:8px;background:#0b1118;border:1px solid var(--line)}
 .ar-row .flag{width:30px;height:20px;border-radius:2px}
 .ar-row.ar-head{background:none;border:0;font-size:10px;letter-spacing:.14em;color:var(--muted);padding:0 8px;position:sticky;top:0}
 .ar-name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -502,10 +556,11 @@ details.adm-sec[open]>summary{margin-bottom:4px}
   <div class="hud">
     <div class="hud-item"><span class="hl">STATUS</span><span class="hv" id="hudStatus">—</span></div>
     <div class="hud-item"><span class="hl">NEXT AP DROP</span><span class="hv" id="hudAp">—</span></div>
-    <div class="hud-item"><span class="hl">DAILY DROPS (ET)</span><span class="hv" id="hudJury">—</span></div>
+    <div class="hud-item"><span class="hl" id="hudDropsLbl">DAILY DROPS (ET)</span><span class="hv" id="hudJury">—</span></div>
     <div class="hud-item"><span class="hl">GRID</span><span class="hv" id="hudGrid">—</span></div>
   </div>
   <div class="userbox" id="userbox"></div>
+  <button class="btn sm" id="btnTheme" title="Switch between the dark and light (grassy battlefield) theme. Saved on this device only.">Theme: Dark</button>
   <button class="btn sm" id="btnChatTop" title="Show or hide the chat drawer">Chat <span class="cbadge" id="chatBadgeTop" hidden>0</span></button>
   <button class="btn sm omni-btn" id="btnOmni" hidden title="Admin-only: see everything">Admin View: Omniscient (OFF)</button>
   <button class="btn sm" id="btnAdmin" title="Host controls">Admin Panel</button>
@@ -631,10 +686,16 @@ const START_HP = 3, START_AP = 1, START_RANGE = 3, MAX_RANGE = 5;
 const ACTION_COST = 1, UPGRADE_COST = 2;
 const GIFT_REQUIRES_RANGE = true;            // gifting AP needs the target inside your (effective) range
 const GRID_SIZES = [11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
-const TZ = 'America/Detroit';                // AP drop times are wall-clock Eastern Time (DST handled)
-const DEFAULT_SETTINGS = { grid: 13, startAp: START_AP, publicAp: true, showRange: true, announceApLost: true, publicCombat: true, publicJury: true, publicDiplomacy: true, fog: false, publicElims: true, drops: ['12:00', '15:30'],
+const TZ = 'America/Detroit';                // default AP clock zone: wall-clock Eastern Time (DST handled)
+// Major US time zones the host can lock the AP drop schedule to (Game Setup)
+const TZ_ZONES = [
+  ['America/Detroit', 'Eastern (Detroit / New York)', 'ET'], ['America/Chicago', 'Central (Chicago)', 'CT'],
+  ['America/Denver', 'Mountain (Denver)', 'MT'], ['America/Phoenix', 'Arizona (no daylight saving)', 'MST'],
+  ['America/Los_Angeles', 'Pacific (Los Angeles)', 'PT'], ['America/Anchorage', 'Alaska (Anchorage)', 'AKT'],
+  ['Pacific/Honolulu', 'Hawaii (Honolulu)', 'HT']];
+const DEFAULT_SETTINGS = { grid: 13, startAp: START_AP, publicAp: true, showRange: true, announceApLost: true, publicCombat: true, publicJury: true, publicDiplomacy: true, fog: false, publicElims: true, drops: ['12:00', '15:30'], tz: TZ,
   juryCouncil: false,                                                             // Jury Council special powers
-  alliances: false, teamSize: 2, coordDeploy: true, sharedRadar: true, avenger: true, backstab: false,
+  alliances: false, teamSize: 2, autoTeams: false, publicAlliances: true, coordDeploy: true, sharedRadar: true, avenger: true, backstab: false,
   sensorDisruption: false, supplyFreeze: false, tacticalOverlap: false,           // Alliances (team mode)
   bounties: false, publicBounty: true };                                          // Most Wanted
 
@@ -695,40 +756,43 @@ function fmtHMS(ms) {
 }
 const coord = (x, y) => `(${x + 1}, ${y + 1})`;   // (column, row), top-left square is (1, 1)
 
-// ---- America/Detroit wall-clock helpers (Intl handles daylight-saving changes) ----
-const _tzFmt = new Intl.DateTimeFormat('en-US', { timeZone: TZ, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-const _tzDay = new Intl.DateTimeFormat('en-US', { timeZone: TZ, weekday: 'short', month: 'short', day: 'numeric' });
-function tzParts(t) {
+// ---- Wall-clock helpers for the game's time zone (Intl handles daylight-saving changes) ----
+const _tzFmts = {}, _tzDays = {};
+const tzFmt = zone => _tzFmts[zone] || (_tzFmts[zone] = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+const tzDayFmt = zone => _tzDays[zone] || (_tzDays[zone] = new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', month: 'short', day: 'numeric' }));
+const curTz = () => settingsOf(state.game).tz;                          // the zone locked into the current game
+const tzAbbr = (zone = curTz()) => (TZ_ZONES.find(z => z[0] === zone) || TZ_ZONES[0])[2];
+function tzParts(t, zone = TZ) {
   const o = {};
-  for (const p of _tzFmt.formatToParts(new Date(t))) if (p.type !== 'literal') o[p.type] = Number(p.value);
+  for (const p of tzFmt(zone).formatToParts(new Date(t))) if (p.type !== 'literal') o[p.type] = Number(p.value);
   if (o.hour === 24) o.hour = 0;
   return o;
 }
-function tzOffset(t) {                         // ms that Eastern wall-clock time is ahead of UTC at instant t
-  const p = tzParts(t);
+function tzOffset(t, zone = TZ) {              // ms that the zone's wall-clock time is ahead of UTC at instant t
+  const p = tzParts(t, zone);
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second) - (t - (((t % 1000) + 1000) % 1000));
 }
-function etToUtc(y, m, d, hh, mm) {            // Eastern wall-clock date/time -> UTC instant (ms)
+function etToUtc(y, m, d, hh, mm, zone = TZ) {  // wall-clock date/time in the zone -> UTC instant (ms)
   const guess = Date.UTC(y, m - 1, d, hh, mm);
-  return guess - tzOffset(guess - tzOffset(guess));
+  return guess - tzOffset(guess - tzOffset(guess, zone), zone);
 }
 // Every scheduled HH:MM drop instant t with a < t <= b
-function dropsBetween(a, b, drops) {
+function dropsBetween(a, b, drops, zone = TZ) {
   const out = [];
   if (!(b > a) || !drops || !drops.length) return out;
   const tm = drops.map(v => v.split(':').map(Number));
-  let { year: y, month: m, day: d } = tzParts(a);
+  let { year: y, month: m, day: d } = tzParts(a, zone);
   for (let i = 0; i < 1500; i++) {
-    for (const [hh, mm] of tm) { const t = etToUtc(y, m, d, hh, mm); if (t > a && t <= b) out.push(t); }
-    if (etToUtc(y, m, d, 0, 0) > b) break;
+    for (const [hh, mm] of tm) { const t = etToUtc(y, m, d, hh, mm, zone); if (t > a && t <= b) out.push(t); }
+    if (etToUtc(y, m, d, 0, 0, zone) > b) break;
     const nd = new Date(Date.UTC(y, m - 1, d + 1)); y = nd.getUTCFullYear(); m = nd.getUTCMonth() + 1; d = nd.getUTCDate();
   }
   return out.sort((p, q) => p - q);
 }
-function fmtHM(t) { const p = tzParts(t); return `${pad2(p.hour)}:${pad2(p.minute)}`; }
-function fmtLogTime(t) {                       // [HH:MM:SS.d] from the server timestamp, Eastern Time
+function fmtHM(t, zone = curTz()) { const p = tzParts(t, zone); return `${pad2(p.hour)}:${pad2(p.minute)}`; }
+function fmtLogTime(t, zone = curTz()) {       // [HH:MM:SS.d] from the server timestamp, in the game's time zone
   if (typeof t !== 'number') return '--:--:--.-';
-  const p = tzParts(t);
+  const p = tzParts(t, zone);
   return `${pad2(p.hour)}:${pad2(p.minute)}:${pad2(p.second)}.${Math.floor((((t % 1000) + 1000) % 1000) / 100)}`;
 }
 
@@ -1098,7 +1162,8 @@ const state = {
   selected: false, target: null,    // board selection
   logFilter: 'all', busy: false, adminEl: null, rosterEl: null,
   adminUnlocked: false, omni: false,   // Admin View: Omniscient
-  admOpen: {}, councilSel: {}, cellPx: 44,
+  admOpen: {}, councilSel: {}, cellPx: 44, jfx: 'grant', jfxT: null,
+  theme: 'dark',
   chat: { rooms: {}, msgs: {}, read: {}, subs: {}, sentRead: {}, view: 'list', open: null, collapsed: false }
 };
 let ref, get, set, update, remove, push, onValue, runTransaction, serverTimestamp, query, limitToLast;
@@ -1118,6 +1183,8 @@ function settingsOf(g) {
   for (const k of ['publicAp', 'showRange', 'announceApLost', 'publicCombat', 'publicJury', 'publicDiplomacy', 'publicElims', 'coordDeploy', 'sharedRadar', 'avenger', 'publicBounty']) s[k] = s[k] !== false;
   for (const k of ['fog', 'juryCouncil', 'alliances', 'backstab', 'sensorDisruption', 'supplyFreeze', 'tacticalOverlap', 'bounties']) s[k] = s[k] === true;
   s.teamSize = Number(s.teamSize) === 3 ? 3 : 2;
+  if (!TZ_ZONES.some(z => z[0] === s.tz)) s.tz = TZ;
+  s.autoTeams = s.autoTeams === true; s.publicAlliances = s.publicAlliances !== false;
   delete s.interval;                                     // old interval-timer setting, no longer used
   return s;
 }
@@ -1172,22 +1239,46 @@ const maxHpOf = u => (u && u.maxHp) || START_HP;            // Avenger can raise
 // Effective range = upgrades minus Sabotage Range / Sensor Disruption (both last until the next AP drop)
 const effRange = u => Math.max(1, ((u && u.range) || START_RANGE) - ((u && u.rangePen) || 0));
 const teamKey = (pid, u) => (u && u.team ? 't' + u.team : 'p' + pid);   // a player without a team is a team of one
+// Auto-assigned teams with Public Alliances OFF are secret: only teammates (and Omniscient) see the tags
+const teamsPublic = g => { const s = settingsOf(g); return !(s.autoTeams && !s.publicAlliances); };
+function teamVisible(g, pid) {
+  const u = g && g.units && g.units[pid];
+  if (!u || !u.team || !settingsOf(g).alliances) return false;
+  if (omniOn() || teamsPublic(g)) return true;
+  const me = myUnit();
+  return !!(me && me.team === u.team);
+}
+// Omniscient outline colours: one colour per team when Alliances is on; pastel set on the light theme
+const DARK_COLORS = ['#ff5468', '#55aaff', '#3ddc97', '#f2b544', '#b38cff', '#ff8a3d', '#2fd4d4', '#ff6fd8', '#c6e04a', '#8fa2ff'];
+const LIGHT_COLORS = ['#ef7f6f', '#5aa7e6', '#a184e3', '#ef9f52', '#3fb88f', '#e477a3', '#c9a634', '#6f8fe0', '#c27fd6', '#d9694f'];
+function outlineColor(g, pid) {
+  const light = state.theme === 'light', pal = light ? LIGHT_COLORS : DARK_COLORS, u = g && g.units && g.units[pid];
+  if (settingsOf(g).alliances && u && u.team) return pal[(u.team - 1) % pal.length];
+  if (!light) return unitHue(pid);
+  let h = 0; for (const c of String(pid)) h = (h * 31 + c.charCodeAt(0)) % 9973;
+  return pal[h % pal.length];
+}
 function isTeammate(g, a, b) {
   if (!g || a === b || !settingsOf(g).alliances) return false;
   const ua = g.units && g.units[a], ub = g.units && g.units[b];
   return !!(ua && ub && ua.team && ua.team === ub.team);
 }
-// ---- Most Wanted: Bounty Points = Kills×3 + HP + AP; the single strictly-highest living player holds the bounty ----
+// Eliminations a player has made (stored as `eliminations`; older games stored `kills`)
+const elimsOf = u => (u && (u.eliminations ?? u.kills)) || 0;
+// ---- Most Wanted: Bounty Points = Eliminations×5 + AP + HP + Range×2 (upgraded range) ----
+// Highest BP holds the bounty; ties go to most Eliminations, then AP, then Range, then HP; still tied = no bounty.
 function bountyHolder(g) {
   if (!g || !g.units || !settingsOf(g).bounties) return null;
-  let best = -Infinity, holder = null, tie = false;
+  const key = u => { const e = elimsOf(u), ap = u.ap || 0, hp = u.hp || 0, r = u.range || START_RANGE; return [e * 5 + ap + hp + r * 2, e, ap, r, hp]; };
+  const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+  let best = null, holder = null, tie = false;
   for (const [pid, u] of aliveUnits(g)) {
-    const bp = (u.kills || 0) * 3 + (u.hp || 0) + (u.ap || 0);
-    if (bp > best) { best = bp; holder = pid; tie = false; } else if (bp === best) tie = true;
+    const k = key(u), c = best ? cmp(k, best) : 1;
+    if (c > 0) { best = k; holder = pid; tie = false; } else if (c === 0) tie = true;
   }
   return tie ? null : holder;
 }
-const bountyPoints = (g, u, now = serverNow()) => (u.kills || 0) * 3 + (u.hp || 0) + effAp(g, u, now);
+const bountyPoints = (g, u, now = serverNow()) => elimsOf(u) * 5 + effAp(g, u, now) + (u.hp || 0) + (u.range || START_RANGE) * 2;
 const showBountyMark = () => omniOn() || (settingsOf(state.game).bounties && settingsOf(state.game).publicBounty);
 const XHAIR = '<svg class="xhair" viewBox="0 0 24 24" aria-label="Bounty target"><circle cx="12" cy="12" r="7.5" fill="none" stroke="#ff3b4f" stroke-width="2.2"/><circle cx="12" cy="12" r="2" fill="#ff3b4f"/><path d="M12 1.5v6M12 16.5v6M1.5 12h6M16.5 12h6" stroke="#ff3b4f" stroke-width="2.2"/></svg>';
 // Game end: one player left; with Alliances + Backstabbing OFF, also when every survivor is on the same team
@@ -1206,11 +1297,11 @@ function checkVictory(g, now) {
 let _pdMemo = { k: '', n: 0 };
 function pendingDrops(g, now) {
   if (!g || g.status !== 'active' || typeof g.lastProcessedDrop !== 'number') return 0;
-  const drops = settingsOf(g).drops, k = g.lastProcessedDrop + '|' + drops.join(',') + '|' + Math.floor(now / 1000);
-  if (_pdMemo.k !== k) _pdMemo = { k, n: dropsBetween(g.lastProcessedDrop, now, drops).length };
+  const { drops, tz } = settingsOf(g), k = g.lastProcessedDrop + '|' + drops.join(',') + '|' + tz + '|' + Math.floor(now / 1000);
+  if (_pdMemo.k !== k) _pdMemo = { k, n: dropsBetween(g.lastProcessedDrop, now, drops, tz).length };
   return _pdMemo.n;
 }
-function nextDropAt(g, now) { return dropsBetween(now, now + 3 * 86400000, settingsOf(g).drops)[0] || null; }
+function nextDropAt(g, now) { const s = settingsOf(g); return dropsBetween(now, now + 3 * 86400000, s.drops, s.tz)[0] || null; }
 // AP including any scheduled drops that are due but not yet written to Firebase
 function effAp(g, u, now = serverNow()) {
   if (!u) return 0;
@@ -1255,7 +1346,7 @@ function resolveJury(g, t, s, res) {
   const order = Object.keys(tally).sort((a, b) => (tally[b] - tally[a]) || String(g.units[a].name).localeCompare(String(g.units[b].name)));
   for (const pid of order) {
     const k = Math.floor(tally[pid] / 3);
-    if (k > 0) { g.units[pid].ap = (g.units[pid].ap || 0) + k; res.jury.push({ t, name: g.units[pid].name, ap: k, votes: tally[pid] }); }
+    if (k > 0) { g.units[pid].ap = (g.units[pid].ap || 0) + k; res.jury.push({ t, pid, name: g.units[pid].name, ap: k, votes: tally[pid] }); }
   }
   let fired = false;
   if (councilOpen(g)) {
@@ -1311,7 +1402,8 @@ function applyScheduled(g, now) {
     g.lastProcessedDrop = now; res.migrated = true;       // game was started under the old interval timer
     return res;
   }
-  const times = dropsBetween(g.lastProcessedDrop, now, s0.drops);
+  for (const u of Object.values(g.units || {})) if (u && u.kills !== undefined) { u.eliminations = elimsOf(u); delete u.kills; }   // migrate old field
+  const times = dropsBetween(g.lastProcessedDrop, now, s0.drops, s0.tz);
   for (const t of times) {
     const s = settingsOf(g);
     g.units = g.units || {};
@@ -1377,18 +1469,24 @@ async function addLog(kind, message, at, extra) {
   try { await push(ref(state.db, ROOT + '/log'), { t: typeof at === 'number' ? at : serverTimestamp(), k: kind, m: message, ...(extra || {}) }); }
   catch (e) { dbg('warn', 'Could not write to battle log: ' + (e.message || e)); }
 }
+// Jury result lines. Public Jury Results only governs the +1 AP award line; the recipient always gets a private ping.
+function logJuryGrant(j, t, publicJury) {
+  addLog('jury', `Jury awarded +${j.ap} AP to ${j.name}${j.votes ? ` (${j.votes} votes)` : ''}`, t, publicJury === false ? { juryOnly: true } : null);
+  addLog('jury', `Jury ping: you received +${j.ap} AP from the jury`, t, { aud: { [j.pid]: true } });
+}
+// Jury Council effects: Recon always public; Sabotage for target + jurors; revival public without fog, else revived + jurors
+function logCouncil(c, t, fog) {
+  if (c.kind === 'recon') addLog('jury', `Jury Council Recon Ping: ${c.name} is at ${coord(c.x, c.y)}${c.full ? ` with ${c.ap} AP` : ''}`, t);
+  else if (c.kind === 'sabotage') addLog('jury', `Jury Council sabotaged ${c.name}: range -1 until the next AP drop`, t, { juryOnly: true, also: { [c.pid]: true } });
+  else if (c.kind === 'revive') addLog('jury', fog ? `Jury Council revived ${c.name} with 1 HP` : `Jury Council revived ${c.name} with 1 HP at ${coord(c.x, c.y)}`, t, fog ? { juryOnly: true, also: { [c.pid]: true } } : null);
+}
 function logSched(sched) {
   if (!sched) return;
-  if (sched.migrated) addLog('system', `AP now drops at fixed daily times (${settingsOf(state.game).drops.join(' & ')} ET)`);
-  const priv = sched.publicJury === false ? { juryOnly: true } : null;      // Public Jury Results OFF: jurors only
+  if (sched.migrated) addLog('system', `AP now drops at fixed daily times (${settingsOf(state.game).drops.join(' & ')} ${tzAbbr()})`);
   for (const d of sched.drops) {
     addLog('system', `AP drop: +1 AP to ${d.n} living player${d.n === 1 ? '' : 's'}`, d.t);
-    for (const j of sched.jury) if (j.t === d.t) addLog('jury', `Jury awarded +${j.ap} AP to ${j.name} (${j.votes} votes)`, d.t, priv);
-    for (const c of (sched.council || [])) if (c.t === d.t) {
-      if (c.kind === 'recon') addLog('jury', `Jury Council Recon Ping: ${c.name} is at ${coord(c.x, c.y)}${c.full ? ` with ${c.ap} AP` : ''}`, d.t);   // always public
-      else if (c.kind === 'sabotage') addLog('jury', `Jury Council sabotaged ${c.name}: range -1 until the next AP drop`, d.t, priv);
-      else if (c.kind === 'revive') addLog('jury', `Jury Council revived ${c.name} with 1 HP${sched.fog ? '' : ` at ${coord(c.x, c.y)}`}`, d.t, priv);
-    }
+    for (const j of sched.jury) if (j.t === d.t) logJuryGrant(j, d.t, sched.publicJury);
+    for (const c of (sched.council || [])) if (c.t === d.t) logCouncil(c, d.t, sched.fog);
     for (const o of (sched.overlap || [])) if (o.t === d.t) addLog('system', `Tactical Overlap: +1 AP to ${o.name}`, d.t, { aud: { [o.pid]: true } });
   }
 }
@@ -1447,9 +1545,9 @@ function teamLossEffects(g, s, killerPid, killer, victim, effects) {
     }
   }
   if (s.sensorDisruption) for (const [, m] of mates) { m.rangePen = (m.rangePen || 0) + 1; effects.push({ aud: teamAud, m: `Sensor Disruption: ${m.name}'s range is -1 until the next AP drop` }); }
-  if (s.supplyFreeze && killer.team === victim.team) {
-    killer.frozen = true;
-    effects.push({ aud: { [killerPid]: true }, m: `Supply Freeze: ${killer.name} gets no AP at the next AP drop for betraying a teammate` });
+  if (s.supplyFreeze) for (const [, m] of mates) {                                // any teammate death, enemy or friendly fire
+    m.frozen = true;
+    effects.push({ aud: teamAud, m: `Supply Freeze: ${m.name} gets no AP at the next AP drop` });
   }
 }
 
@@ -1474,7 +1572,7 @@ function doShoot(targetPid) {
         out.killed = true; out.lostAp = t.ap || 0;
         t.alive = false; t.ap = 0;                   // victim's leftover AP is lost
         delete t.rangePen; delete t.frozen;
-        u.kills = (u.kills || 0) + 1;                // hidden kill count (Bounty Points)
+        u.eliminations = elimsOf(u) + 1; delete u.kills;   // hidden Eliminations count (Bounty Points)
         if (bountyPid === targetPid) { u.ap += 2; out.bounty = true; }   // Most Wanted: +2 AP to whoever lands the eliminating shot
         if (s.alliances && t.team) teamLossEffects(g, s, me, u, t, out.effects);
         out.winner = checkVictory(g, now);
@@ -1848,8 +1946,9 @@ function adminHTML() {
   const gridOpts = (GRID_SIZES.includes(grid) ? GRID_SIZES : [grid, ...GRID_SIZES]);
   const tg = (id, on, label, note) => `<label class="tg"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} ${dis}><span>${label}<small>${note}</small></span></label>`;
   // sub-options only show while the toggles they depend on are checked (updated live in the panel too)
-  const depOn = { tgFog: s.fog, tgAlli: s.alliances, tgBounty: s.bounties };
-  const showIf = (deps, inner) => `<div data-show-if="${deps}" ${deps.split(' ').every(d => depOn[d]) ? '' : 'hidden'}>${inner}</div>`;
+  const depOn = { tgFog: s.fog, tgAlli: s.alliances, tgBounty: s.bounties, tgAutoTeams: s.autoTeams };
+  const depOk = d => (d[0] === '!' ? !depOn[d.slice(1)] : !!depOn[d]);       // "!id" = show while that toggle is OFF
+  const showIf = (deps, inner) => `<div data-show-if="${deps}" ${deps.split(' ').every(depOk) ? '' : 'hidden'}>${inner}</div>`;
   const lock = active ? ' <span class="pill warn">LOCKED DURING GAME</span>' : '';
   const sec = (key, title, inner) => `<details class="adm-sec" data-sec="${key}" ${state.admOpen[key] === false ? '' : 'open'}><summary><h4>${title}${lock}</h4></summary>${inner}</details>`;
   const impOptions = Object.entries(state.players || {}).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name))).map(([pid, p]) => {
@@ -1862,7 +1961,9 @@ function adminHTML() {
     ${sec('setup', 'GAME SETUP', `<div class="row2">
         <label>Grid Size<select id="selGrid" ${dis}>${gridOpts.map(n => `<option value="${n}" ${n === grid ? 'selected' : ''}>${n} × ${n}</option>`).join('')}</select></label>
         <label>Starting AP<input type="number" id="inStartAp" min="0" max="5" step="1" value="${s.startAp}" ${dis}></label>
-      </div>`)}
+      </div>
+      <label>AP Clock Time Zone<select id="selTz" ${dis}>${TZ_ZONES.map(([z, l, a]) => `<option value="${z}" ${z === s.tz ? 'selected' : ''}>${esc(l)} · ${a}</option>`).join('')}</select></label>
+      <p class="mini-note">The daily AP drop times follow this zone's wall clock (daylight saving handled). Locked once the game starts.</p>`)}
     ${sec('vis', 'VISIBILITY &amp; INTEL', `
       ${tg('tgFog', s.fog, 'Fog of War', 'Living players only see inside their range, with a haze ring one step further and deep fog beyond. Moves are never logged. Jurors see everything.')}
       ${showIf('tgFog', `<div class="indent">${tg('tgElims', s.publicElims, 'Public Eliminations', 'ON: everyone sees eliminations. OFF: living players see no elimination lines in the log and no alive/dead status in the roster.')}</div>`)}
@@ -1878,30 +1979,35 @@ function adminHTML() {
       ${tg('tgAlli', s.alliances, 'Alliances', 'Team mode. Assign players to teams below and pick the team rules.')}
       ${showIf('tgAlli', `<div class="indent">
         <label style="max-width:220px">Team Size<select id="selTeamSize" ${dis}><option value="2" ${s.teamSize === 2 ? 'selected' : ''}>2 players</option><option value="3" ${s.teamSize === 3 ? 'selected' : ''}>3 players</option></select></label>
-        ${tg('tgCoord', s.coordDeploy, 'Coordinated Deployment', 'Teammates start inside at least one teammate\'s range instead of fully random squares.')}
+        ${unevenHTML(s, active)}
+        ${tg('tgCoord', s.coordDeploy, 'Coordinated Deployment', 'Each team starts around its own anchor square, spread as far from other teams as the grid allows; partners land 1–2 squares from their anchor.')}
         ${showIf('tgFog', tg('tgRadar', s.sharedRadar, 'Shared Radar', 'Teammates combine their clear (R) and haze (R+1) vision on the map.'))}
         ${tg('tgAvenger', s.avenger, 'Avenger', '1st teammate lost: survivors +1 range, max range 6. 2nd teammate lost (3-player team): last survivor +1 HP & +1 AP, max HP 4.')}
+        ${tg('tgOverlap', s.tacticalOverlap, 'Tactical Overlap', 'At each AP drop, +1 bonus AP if you stand inside a living teammate\'s shooting range.')}
         ${tg('tgBackstab', s.backstab, 'Backstabbing', 'Players may attack and eliminate their own teammates. OFF: the game ends when every survivor is on one team. ON: it ends when one player is left.')}
         <div class="sub-h">COMMS BLACKOUT</div>
         ${tg('tgSensor', s.sensorDisruption, 'Sensor Disruption', 'When a teammate is eliminated, surviving teammates get range -1 until the next AP drop.')}
-        ${tg('tgFreeze', s.supplyFreeze, 'Supply Freeze', 'Eliminating your own teammate freezes your AP at the next AP drop.')}
-        ${tg('tgOverlap', s.tacticalOverlap, 'Tactical Overlap', 'At each AP drop, +1 bonus AP if you stand inside a living teammate\'s shooting range.')}
-        ${teamsHTML(g, s, active)}
+        ${tg('tgFreeze', s.supplyFreeze, 'Supply Freeze', 'When a teammate is eliminated by anyone (enemy or friendly fire), surviving teammates get no AP at the next AP drop.')}
+        <div class="sub-h">TEAMS</div>
+        ${tg('tgAutoTeams', s.autoTeams, 'Auto-assign Teams', 'Teams are drawn at random when you press Start Game, so late joiners are included and nobody (you included) knows the teams in advance.')}
+        ${showIf('tgAutoTeams', `<div class="indent">${tg('tgPubAlli', s.publicAlliances, 'Public Alliances', 'ON: everyone sees team tags. OFF: team tags, colours and teammate lists are shown only to that team (and Admin View: Omniscient).')}</div>`)}
+        ${active ? teamsHTML(g, s, true) : showIf('!tgAutoTeams', teamsHTML(g, s, false))}
       </div>`)}`)}
     ${sec('bounty', 'BOUNTIES', `
-      ${tg('tgBounty', s.bounties, 'Bounties (Most Wanted)', 'The single living player with the strictly highest Bounty Points (Kills×3 + HP + AP) carries a +2 AP bounty for whoever eliminates them. Ties mean no bounty.')}
+      ${tg('tgBounty', s.bounties, 'Bounties (Most Wanted)', 'The living player with the highest Bounty Points (Eliminations×5 + AP + HP + Range×2) carries a +2 AP bounty for whoever eliminates them. Ties go to most Eliminations, then AP, then Range, then HP; a full tie means no bounty.')}
       ${showIf('tgBounty', `<div class="indent">${tg('tgPubBounty', s.publicBounty, 'Public Bounty Target', 'ON: red crosshairs mark the bounty holder on the board and roster. OFF: secret until claimed; only the killer and victim are told.')}</div>`)}`)}
-    <div class="adm-sec"><h4>AP DROP SCHEDULE · AMERICA/DETROIT (ET)</h4>
+    <div class="adm-sec"><h4>AP DROP SCHEDULE · ${esc((TZ_ZONES.find(z => z[0] === s.tz) || TZ_ZONES[0])[1].toUpperCase())} (${tzAbbr(s.tz)})</h4>
       <div class="row2">
         <label>Drop time 1 (HH:MM)<input id="inDrop1" maxlength="5" placeholder="12:00" value="${esc(s.drops[0] || '')}" autocomplete="off" inputmode="numeric"></label>
         <label>Drop time 2 (optional)<input id="inDrop2" maxlength="5" placeholder="15:30" value="${esc(s.drops[1] || '')}" autocomplete="off" inputmode="numeric"></label>
       </div>
       <div class="adm-btns" style="margin-top:10px"><button class="btn" id="admDrops">Save Drop Times</button></div>
-      <p class="mini-note">24-hour Eastern Time. At each time every living player gets +1 AP and the jury ballot is counted. You can change this before or during a game; any drop already due is paid out first.</p>
+      <p class="mini-note">24-hour time in the game's time zone (set in Game Setup). At each time every living player gets +1 AP and the jury ballot is counted. You can change this before or during a game; any drop already due is paid out first.</p>
     </div>
+    ${jfxHTML(g, s)}
     <div class="adm-sec"><h4>ADMIN VIEW</h4>
       <div class="adm-btns"><button class="btn omni-btn ${omniOn() ? 'on' : ''}" id="admOmni">Admin View: Omniscient (${omniOn() ? 'ON' : 'OFF'})</button></div>
-      <p class="mini-note">ON (this browser only): no fog, every player's HP, AP, range outline, kills, Bounty Points and bounty crosshairs, and an unfiltered log (attacks, private gifts, hidden jury results and eliminations, jury votes and pings from every chat).</p>
+      <p class="mini-note">ON (this browser only): no fog, every player's HP, AP, range outline, eliminations, Bounty Points and bounty crosshairs, and an unfiltered log (attacks, private gifts, hidden jury results and eliminations, jury votes and pings from every chat).</p>
     </div>
     <div class="adm-sec"><h4>CONTROLS</h4>
       <div class="adm-btns">
@@ -1925,8 +2031,15 @@ function adminHTML() {
     </div>`;
 }
 // Team assignment (lobby) or the locked teams (during a game)
+// Amber notice when the lobby can't split evenly into teams of the chosen size (refreshes as players join/leave)
+function unevenHTML(s, active) {
+  if (active) return '';
+  const n = Object.keys(state.players || {}).length;
+  return n && n % s.teamSize !== 0 ? `<p class="warn-note">⚠️ Warning: ${n} players don't split evenly into teams of ${s.teamSize}, so one team will be short-handed if you start now.</p>` : '';
+}
 function teamsHTML(g, s, active) {
   if (active && g.units) {
+    if (s.autoTeams && !s.publicAlliances && !omniOn()) return '<div class="sub-h">TEAMS (LOCKED)</div><p class="muted small">Teams are secret (Public Alliances is off). Turn on Admin View: Omniscient to see them.</p>';
     const byTeam = {};
     for (const [, u] of Object.entries(g.units)) if (u.team) (byTeam[u.team] = byTeam[u.team] || []).push(u.name);
     const keys = Object.keys(byTeam).sort((a, b) => a - b);
@@ -1937,14 +2050,18 @@ function teamsHTML(g, s, active) {
   const count = {};
   for (const [pid] of ps) if (teams[pid]) count[teams[pid]] = (count[teams[pid]] || 0) + 1;
   return `<div class="sub-h">TEAM ASSIGNMENT</div>
-    <div class="adm-btns" style="margin-top:6px"><button class="btn sm" id="admAutoTeams">Auto-assign Teams</button><button class="btn sm ghost" id="admClearTeams">Clear Teams</button></div>
+    <div class="adm-btns" style="margin-top:6px"><button class="btn sm ghost" id="admClearTeams">Clear Teams</button></div>
     <div class="team-list">${ps.length ? ps.map(([pid, p]) => `<div class="team-row">${flagSVG(p.flag)}<span>${esc(p.name)}</span><select data-team-pid="${esc(pid)}"><option value="">No team</option>${Array.from({ length: nTeams }, (_, i) => i + 1).map(n => `<option value="${n}" ${teams[pid] === n ? 'selected' : ''}>Team ${n} (${count[n] || 0}/${s.teamSize})</option>`).join('')}</select></div>`).join('') : '<p class="muted small">No players yet.</p>'}</div>
     <p class="mini-note">Players without a team play solo. Teams lock when the game starts.</p>`;
 }
 const SETTING_IDS = ['selGrid', 'inStartAp', 'tgAp', 'tgRange', 'tgLost', 'tgCombat', 'tgJuryPub', 'tgDiplo', 'tgFog', 'tgElims',
-  'tgJuryCouncil', 'tgAlli', 'selTeamSize', 'tgCoord', 'tgRadar', 'tgAvenger', 'tgBackstab', 'tgSensor', 'tgFreeze', 'tgOverlap', 'tgBounty', 'tgPubBounty'];
+  'tgJuryCouncil', 'tgAlli', 'selTeamSize', 'tgCoord', 'tgRadar', 'tgAvenger', 'tgBackstab', 'tgSensor', 'tgFreeze', 'tgOverlap', 'tgBounty', 'tgPubBounty',
+  'selTz', 'tgAutoTeams', 'tgPubAlli'];
 function updateShowIf(ov) {
-  for (const el of ov.querySelectorAll('[data-show-if]')) el.hidden = !el.dataset.showIf.split(' ').every(id => { const c = ov.querySelector('#' + id); return c && c.checked; });
+  for (const el of ov.querySelectorAll('[data-show-if]')) el.hidden = !el.dataset.showIf.split(' ').every(dep => {
+    const neg = dep[0] === '!', c = ov.querySelector('#' + (neg ? dep.slice(1) : dep)), on = !!(c && c.checked);
+    return neg ? !on : on;
+  });
 }
 function showAdminPanel() {
   if (state.adminEl) { renderAdmin(); return; }
@@ -1956,6 +2073,8 @@ function showAdminPanel() {
     if (e.target.type === 'checkbox') updateShowIf(ov);
     if (SETTING_IDS.includes(id)) { saveSettings(); if (id !== 'inStartAp') e.target.blur(); }
     else if (id === 'selImp') { const v = e.target.value; e.target.blur(); setImpersonation(v); }
+    else if (id === 'selJfx') { state.jfx = e.target.value; state.jfxT = null; const t = ov.querySelector('#selJfxT'); if (t) t.innerHTML = jfxTargetOptions(state.game, state.jfx); e.target.blur(); }
+    else if (id === 'selJfxT') { state.jfxT = e.target.value; e.target.blur(); }
     else if (e.target.dataset.teamPid) { const sel = e.target; sel.blur(); setTeam(sel.dataset.teamPid, sel.value ? Number(sel.value) : null); }
   });
   ov.addEventListener('keydown', e => {
@@ -1971,6 +2090,7 @@ function showAdminPanel() {
     else if (id === 'admRoster') openRosterModal();
     else if (id === 'admOmni') toggleOmni();
     else if (id === 'admAutoTeams') autoTeams();
+    else if (id === 'admJfx') adminJuryEffect();
     else if (id === 'admClearTeams') clearTeams();
     else if (id === 'admDbg') { closeModal(ov); window.TTTDebug.toggle(true); }
     else if (id === 'admLock') { try { sessionStorage.removeItem('ttt_admin'); } catch (_) {} closeModal(ov); if (state.rosterEl) closeModal(state.rosterEl); setAdminUnlocked(false); toast('Admin Panel locked.', 'info'); }
@@ -2012,6 +2132,60 @@ function autoTeams() {
   }, 'Teams auto-assigned.');
 }
 function clearTeams() { return teamsTx(g => { g.teams = {}; return null; }, 'Teams cleared.'); }
+
+// ---- Admin manual jury effect: apply any jury effect right now (specials also start the 1-cycle cooldown) ----
+const JFX = [['grant', '+1 AP Grant'], ['recon', 'Recon Ping (position)'], ['recon2', 'Recon Ping (position + AP)'], ['sabotage', 'Sabotage Range'], ['revive', 'Emergency Reinforcement']];
+function jfxTargets(g, a) {
+  return Object.entries((g && g.units) || {}).filter(([, u]) => u && (a === 'revive' ? !u.alive : u.alive)).sort((x, y) => String(x[1].name).localeCompare(String(y[1].name)));
+}
+function jfxTargetOptions(g, a) {
+  const list = jfxTargets(g, a);
+  return list.length ? list.map(([pid, u]) => `<option value="${esc(pid)}" ${state.jfxT === pid ? 'selected' : ''}>${esc(u.name)}</option>`).join('') : `<option value="">${a === 'revive' ? 'No eliminated players' : 'No living players'}</option>`;
+}
+function jfxHTML(g, s) {
+  if (!(g && g.status === 'active')) return '';
+  const opts = JFX.filter(([a]) => s.fog || !a.startsWith('recon'));
+  if (!opts.some(([a]) => a === state.jfx)) state.jfx = 'grant';
+  return `<div class="adm-sec"><h4>MANUAL JURY EFFECT</h4>
+    <div class="row2"><label>Effect<select id="selJfx">${opts.map(([a, l]) => `<option value="${a}" ${a === state.jfx ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Target<select id="selJfxT">${jfxTargetOptions(g, state.jfx)}</select></label></div>
+    <div class="adm-btns" style="margin-top:10px"><button class="btn" id="admJfx">Trigger Now</button></div>
+    <p class="mini-note">Applies immediately and is logged like the jury's own result. Recon, Sabotage and Reinforcement also put the jury's special powers on cooldown for the next AP drop.${s.fog ? '' : ' Recon Ping needs Fog of War.'}</p></div>`;
+}
+async function adminJuryEffect() {
+  const ov = state.adminEl; if (!ov) return;
+  const a = ov.querySelector('#selJfx').value, pid = ov.querySelector('#selJfxT').value;
+  if (!pid) return toast('Pick a target first.', 'error');
+  try {
+    const r = await gameTx(g => {
+      if (g.status !== 'active') fail('No game is running.');
+      const s = settingsOf(g), tu = g.units && g.units[pid];
+      if (!tu) fail('That player is not in this game.');
+      if (a === 'revive' ? tu.alive : !tu.alive) fail(a === 'revive' ? `${tu.name} is not eliminated.` : `${tu.name} has been eliminated.`);
+      const out = { a, pid, name: tu.name, fog: s.fog, publicJury: s.publicJury };
+      if (a === 'grant') { tu.ap = (tu.ap || 0) + 1; return out; }
+      if (a.startsWith('recon')) {
+        if (!s.fog) fail('Recon Ping only works when Fog of War is on.');
+        g.recon = g.recon || {};
+        g.recon[pid] = { x: tu.x, y: tu.y, name: tu.name };
+        Object.assign(out, { kind: 'recon', x: tu.x, y: tu.y, full: a === 'recon2', ap: tu.ap || 0 });
+      } else if (a === 'sabotage') {
+        tu.rangePen = (tu.rangePen || 0) + 1; out.kind = 'sabotage';
+      } else if (a === 'revive') {
+        const [x, y] = revivalSpot(g, pid);
+        Object.assign(tu, { alive: true, hp: 1, ap: 0, range: START_RANGE, x, y });
+        delete tu.rangePen; delete tu.frozen;
+        Object.assign(out, { kind: 'revive', x, y });
+      }
+      g.jury = g.jury || {};
+      g.jury.cd = juryCycle(g);                                 // special powers can't fire at the next AP drop
+      return out;
+    });
+    if (r.a === 'grant') logJuryGrant({ pid: r.pid, name: r.name, ap: 1 }, undefined, r.publicJury);
+    else logCouncil(r, undefined, r.fog);
+    toast(`${JFX.find(j => j[0] === r.a)[1]} applied to ${r.name}.`, 'ok');
+  } catch (e) { handleErr(e, 'Manual jury effect'); }
+}
 // ---- Admin View: Omniscient ----
 function setAdminUnlocked(on) {
   state.adminUnlocked = !!on;
@@ -2026,6 +2200,7 @@ function toggleOmni() {
   syncChatSubs(); renderAll();
 }
 function renderOmniBtn() {
+  document.documentElement.classList.toggle('admin-on', !!state.adminUnlocked);
   const b = $('#btnOmni'); if (!b) return;
   b.hidden = !state.adminUnlocked;
   b.classList.toggle('on', omniOn());
@@ -2045,11 +2220,11 @@ function adminRosterHTML() {
   rows.sort((a, b) => (Number(!!b.u.alive) - Number(!!a.u.alive)) || String(a.u.name).localeCompare(String(b.u.name)));
   const waiting = Object.entries(state.players || {}).filter(([pid]) => !(inPlay && g.units[pid])).sort((a, b) => String(a[1].name).localeCompare(String(b[1].name)));
   const dummy = p => p && p.dummy ? ' <span class="pill">DUMMY</span>' : '';
-  const holder = inPlay ? bountyHolder(g) : null, team = u => (u.team ? `<span class="tag">T${u.team}</span>` : '');
-  let html = '<div class="ar-row ar-head"><span></span><span>PLAYER</span><span>HP</span><span class="ar-num">AP</span><span class="ar-num">RANGE</span><span class="ar-num" title="Kills">K</span><span class="ar-num" title="Bounty Points">BP</span></div>';
+  const holder = inPlay ? bountyHolder(g) : null, team = (pid, u) => (teamVisible(g, pid) ? `<span class="tag">T${u.team}</span>` : '');
+  let html = '<div class="ar-row ar-head"><span></span><span>PLAYER</span><span>HP</span><span class="ar-num">AP</span><span class="ar-num">RANGE</span><span class="ar-num" title="Eliminations">ELIM</span><span class="ar-num" title="Bounty Points">BP</span></div>';
   html += rows.map(({ pid, u, p }) => u.alive
-    ? `<div class="ar-row">${flagSVG(u.flag)}<div style="min-width:0"><div class="ar-name">${esc(u.name)}${team(u)}${pid === holder ? XHAIR : ''}${dummy(p)}</div><div class="ar-sub">${coord(u.x, u.y)}${u.rangePen ? ' · range −' + u.rangePen : ''}${u.frozen ? ' · frozen' : ''}</div></div><span class="ar-hp">${heartsHTML(u.hp, maxHpOf(u))} ${u.hp}</span><span class="ar-num" style="color:var(--amber)">${effAp(g, u, now)}</span><span class="ar-num" style="color:var(--blue)">${effRange(u)}</span><span class="ar-num">${u.kills || 0}</span><span class="ar-num" style="color:#ff6b7c">${bountyPoints(g, u, now)}</span></div>`
-    : `<div class="ar-row dead">${flagSVG(u.flag)}<div class="ar-name">${esc(u.name)}${team(u)}${dummy(p)}</div><span class="ar-elim"><span class="pill dead">ELIMINATED</span></span></div>`).join('');
+    ? `<div class="ar-row">${flagSVG(u.flag)}<div style="min-width:0"><div class="ar-name">${esc(u.name)}${team(pid, u)}${pid === holder ? XHAIR : ''}${dummy(p)}</div><div class="ar-sub">${coord(u.x, u.y)}${u.rangePen ? ' · range −' + u.rangePen : ''}${u.frozen ? ' · frozen' : ''}</div></div><span class="ar-hp">${heartsHTML(u.hp, maxHpOf(u))} ${u.hp}</span><span class="ar-num" style="color:var(--amber)">${effAp(g, u, now)}</span><span class="ar-num" style="color:var(--blue)">${effRange(u)}</span><span class="ar-num">${elimsOf(u)}</span><span class="ar-num" style="color:#ff6b7c">${bountyPoints(g, u, now)}</span></div>`
+    : `<div class="ar-row dead">${flagSVG(u.flag)}<div class="ar-name">${esc(u.name)}${team(pid, u)}${dummy(p)}</div><span class="ar-elim"><span class="pill dead">ELIMINATED</span></span></div>`).join('');
   html += waiting.map(([, p]) => `<div class="ar-row">${flagSVG(p.flag)}<div class="ar-name">${esc(p.name)}${dummy(p)}</div><span class="ar-elim"><span class="pill">${inPlay ? 'JOINS NEXT ROUND' : 'IN LOBBY'}</span></span></div>`).join('');
   if (!rows.length && !waiting.length) html += '<p class="muted small">No players yet.</p>';
   return html;
@@ -2082,7 +2257,8 @@ async function saveSettings() {
     juryCouncil: q('tgJuryCouncil').checked, alliances: q('tgAlli').checked, teamSize: Number(q('selTeamSize').value) === 3 ? 3 : 2,
     coordDeploy: q('tgCoord').checked, sharedRadar: q('tgRadar').checked, avenger: q('tgAvenger').checked, backstab: q('tgBackstab').checked,
     sensorDisruption: q('tgSensor').checked, supplyFreeze: q('tgFreeze').checked, tacticalOverlap: q('tgOverlap').checked,
-    bounties: q('tgBounty').checked, publicBounty: q('tgPubBounty').checked };
+    bounties: q('tgBounty').checked, publicBounty: q('tgPubBounty').checked,
+    tz: q('selTz').value, autoTeams: q('tgAutoTeams').checked, publicAlliances: q('tgPubAlli').checked };
   try {
     let blocked = false;
     const res = await runTransaction(gameRef(), g => {
@@ -2130,30 +2306,54 @@ async function saveDrops() {
     }, { applyLocally: false });
     if (!res.committed) return toast('Drop times were not saved. Please try again.', 'error');
     logSched(sched);
-    if (wasActive) await addLog('system', `Host set AP drop times to ${drops.join(' & ')} ET`);
+    if (wasActive) await addLog('system', `Host set AP drop times to ${drops.join(' & ')} ${tzAbbr()}`);
     const m = state.adminEl && state.adminEl.querySelector('.modal');
     if (m) { document.activeElement && document.activeElement.blur(); m.innerHTML = adminHTML(); }
-    toast(`AP drops set to ${drops.join(' & ')} ET daily.`, 'ok');
+    toast(`AP drops set to ${drops.join(' & ')} ${tzAbbr()} daily.`, 'ok');
   } catch (e) { handleErr(e, 'Save drop times'); }
 }
 
-// Coordinated Deployment: each team's first member gets a spread-out anchor, the rest land inside a placed teammate's start range
+// Farthest-point anchors: start in a random corner, then repeatedly take the square whose nearest existing
+// anchor is as far away as possible (Chebyshev distance, ties broken by straight-line distance).
+function farthestAnchors(n, N) {
+  const cheb = (a, x, y) => Math.max(Math.abs(a[0] - x), Math.abs(a[1] - y));
+  const corners = [[0, 0], [N - 1, 0], [0, N - 1], [N - 1, N - 1]];
+  const out = [corners[Math.floor(Math.random() * corners.length)]];
+  while (out.length < n) {
+    let best = -1, bestE = -1, picks = [];
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const d = Math.min(...out.map(a => cheb(a, x, y)));
+      if (d === 0) continue;
+      const e = Math.min(...out.map(a => Math.hypot(a[0] - x, a[1] - y)));
+      if (d > best || (d === best && e > bestE + 1e-9)) { best = d; bestE = e; picks = [[x, y]]; }
+      else if (d === best && Math.abs(e - bestE) < 1e-9) picks.push([x, y]);
+    }
+    if (!picks.length) break;
+    out.push(picks[Math.floor(Math.random() * picks.length)]);
+  }
+  return out;
+}
+// Coordinated Deployment: each team (and each solo player) gets a spread-out anchor; partners land 1–2 squares
+// from their own anchor, so teammates start inside each other's range while rival teams start far apart.
 function deployPositions(list, N, s) {
   const out = {};
   if (!(s.alliances && s.coordDeploy)) { const pos = spawnPositions(list.length, N); list.forEach(([pid], i) => { out[pid] = pos[i]; }); return out; }
   const groups = {};
   list.forEach(([pid, team]) => { const k = team ? 't' + team : 'p' + pid; (groups[k] = groups[k] || []).push(pid); });
-  const gl = Object.values(groups), anchors = spawnPositions(gl.length, N), used = new Set();
-  gl.forEach((members, i) => { out[members[0]] = anchors[i]; used.add(anchors[i].join(',')); });
+  const gl = shuffle(Object.values(groups)), anchors = farthestAnchors(gl.length, N), used = new Set();
+  gl.forEach((members, i) => { const a = anchors[i] || [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; out[members[0]] = a; used.add(a.join(',')); });
   gl.forEach(members => {
+    const [ax, ay] = out[members[0]];
     for (const pid of members.slice(1)) {
-      const placed = members.filter(m => out[m]).map(m => out[m]), cands = [], free = [];
+      const near = [], free = [];
       for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
         if (used.has(x + ',' + y)) continue;
-        free.push([x, y]);
-        if (placed.some(([px, py]) => inRange(x - px, y - py, START_RANGE))) cands.push([x, y]);
+        const d = Math.max(Math.abs(x - ax), Math.abs(y - ay));
+        free.push([x, y, d]);
+        if (d >= 1 && d <= 2) near.push([x, y]);
       }
-      const pick = (cands.length ? cands : free)[Math.floor(Math.random() * (cands.length || free.length))];
+      let pick = near.length ? near[Math.floor(Math.random() * near.length)] : null;
+      if (!pick) { free.sort((p, q) => p[2] - q[2]); pick = free.length ? [free[0][0], free[0][1]] : [ax, ay]; }
       out[pid] = pick; used.add(pick.join(','));
     }
   });
@@ -2222,18 +2422,22 @@ async function startGame() {
   const players = Object.entries(state.players || {}).filter(([, p]) => p && p.name);
   if (players.length < 2) return toast('Need at least 2 enlisted players to start.', 'error');
   const s0 = settingsOf(state.game);
-  const { ok } = await confirmBox({ title: 'Start Game?', body: `Place all <b>${players.length}</b> enlisted players at random positions on a <b>${lobbyGrid(s0)}×${lobbyGrid(s0)}</b> grid with <b>${s0.startAp} AP</b> each, and start the daily AP drops (<b>${esc(s0.drops.join(' & '))} ET</b>).`, ok: 'Start Game' });
+  const { ok } = await confirmBox({ title: 'Start Game?', body: `Place all <b>${players.length}</b> enlisted players at random positions on a <b>${lobbyGrid(s0)}×${lobbyGrid(s0)}</b> grid with <b>${s0.startAp} AP</b> each, and start the daily AP drops (<b>${esc(s0.drops.join(' & '))} ${tzAbbr(s0.tz)}</b>).${s0.alliances && s0.autoTeams ? ' Teams will be drawn at random now.' : ''}`, ok: 'Start Game' });
   if (!ok) return;
   try {
-    let err = null, round = 1, grid = 13, drops = s0.drops;
+    let err = null, round = 1, grid = 13, drops = s0.drops, zone = s0.tz;
     const res = await runTransaction(gameRef(), g => {
       err = null;
       g = g || {};
       if (g.status === 'active') { err = 'A game is already running. Reset it first.'; return; }
       const s = settingsOf(g);
-      grid = lobbyGrid(s); drops = s.drops;
+      grid = lobbyGrid(s); drops = s.drops; zone = s.tz;
       if (players.length > grid * grid) { err = 'Too many players for this grid size.'; return; }
-      const teams = (s.alliances && g.teams) || {};
+      let teams = (s.alliances && g.teams) || {};
+      if (s.alliances && s.autoTeams) {                       // Auto-assign: draw teams now, including late joiners
+        teams = {};
+        shuffle(players.map(([pid]) => pid)).forEach((pid, i) => { teams[pid] = Math.floor(i / s.teamSize) + 1; });
+      }
       const order = shuffle(players.slice());
       const pos = deployPositions(order.map(([pid]) => [pid, teams[pid] || null]), grid, s);
       const units = {};
@@ -2248,7 +2452,9 @@ async function startGame() {
     if (!res.committed) return toast('Game did not start. Please try again.', 'error');
     // Authoritative server-time anchors: AP drops are counted from lastProcessedDrop onward
     await update(gameRef(), { startedAt: serverTimestamp(), lastProcessedDrop: serverTimestamp() });
-    await addLog('system', `Round ${round} started: ${players.length} players on a ${grid}×${grid} grid. AP drops daily at ${drops.join(' & ')} ET`);
+    await addLog('system', `Round ${round} started: ${players.length} players on a ${grid}×${grid} grid. AP drops daily at ${drops.join(' & ')} ${tzAbbr(zone)}`);
+    if (state.rosterEl) closeModal(state.rosterEl);
+    if (state.adminEl) closeModal(state.adminEl);            // straight to the live board
     toast('Game started!', 'ok');
   } catch (e) { handleErr(e, 'Start game'); }
 }
@@ -2333,6 +2539,7 @@ function renderHud() {
   const N = g && g.status !== 'lobby' && g.units ? s.grid : lobbyGrid(s);
   $('#hudGrid').textContent = `${N}×${N}`;
   $('#hudJury').textContent = s.drops.join(' · ');
+  $('#hudDropsLbl').textContent = `DAILY DROPS (${tzAbbr(s.tz)})`;
   if (g && g.status === 'active' && typeof g.lastProcessedDrop === 'number') {
     const t = nextDropAt(g, now);
     $('#hudAp').textContent = t ? `at ${fmtHM(t)} (in ${fmtHMS(t - now)})` : '—';
@@ -2430,8 +2637,8 @@ function renderBoard() {
       else if (showMine && inRange(u.x - mine.x, u.y - mine.y, effRange(mine)) && !(isTeammate(g, state.me.pid, pid) && !settingsOf(g).backstab)) cls.push('targetable');
       if (pid === state.target) cls.push('targeted');
       const ap = effAp(g, u, now), sHp = seeHp(pid), sAp = seeAp(pid), sRg = seeRange(pid);
-      title = [u.name, u.team && sett.alliances ? `Team ${u.team}` : '', sHp ? `${u.hp} HP` : '', sAp ? `${ap} AP` : '', sRg ? `Range ${effRange(u)}` : '', omni ? `${u.kills || 0} kills · ${bountyPoints(g, u, now)} BP` : '', pid === holder && showX ? 'BOUNTY TARGET' : '', coord(x, y)].filter(Boolean).join(' · ');
-      inner = `<div class="unit"${omni ? ` style="box-shadow:inset 0 0 0 2px ${unitHue(pid)}"` : ''}>${flagSVG(u.flag)}<div class="uname">${esc(u.name)}</div>${sHp ? `<div class="uhp">${heartsHTML(u.hp, maxHpOf(u))}</div>` : ''}${sAp ? `<span class="apb">${ap}</span>` : ''}${omni ? `<span class="rgb">R${effRange(u)}</span>` : ''}${u.team && sett.alliances ? `<span class="tmb">T${u.team}</span>` : ''}${pid === holder && showX ? XHAIR : ''}</div>`;
+      title = [u.name, teamVisible(g, pid) ? `Team ${u.team}` : '', sHp ? `${u.hp} HP` : '', sAp ? `${ap} AP` : '', sRg ? `Range ${effRange(u)}` : '', omni ? `${elimsOf(u)} eliminations · ${bountyPoints(g, u, now)} BP` : '', pid === holder && showX ? 'BOUNTY TARGET' : '', coord(x, y)].filter(Boolean).join(' · ');
+      inner = `<div class="unit"${omni ? ` style="box-shadow:inset 0 0 0 2px ${outlineColor(g, pid)}"` : ''}>${flagSVG(u.flag)}<div class="uname">${esc(u.name)}</div>${sHp ? `<div class="uhp">${heartsHTML(u.hp, maxHpOf(u))}</div>` : ''}${sAp ? `<span class="apb">${ap}</span>` : ''}${omni ? `<span class="rgb">R${effRange(u)}</span>` : ''}${teamVisible(g, pid) ? `<span class="tmb">T${u.team}</span>` : ''}${pid === holder && showX ? XHAIR : ''}</div>`;
     }
     const rc = Object.values(recon).find(r => r.x === x && r.y === y);   // Jury Council Recon Ping: highlighted until the next drop
     if (rc) { inner += '<div class="recon-mark"></div>'; title += ` · Recon Ping: ${rc.name} was revealed here`; }
@@ -2441,7 +2648,7 @@ function renderBoard() {
     // each outline is inset a little more than the previous one, so shared edges show every colour side by side
     const step = (state.cellPx || 44) + 2;
     html += `<svg class="rng-outlines" viewBox="0 0 ${N} ${N}" preserveAspectRatio="none" aria-hidden="true">${aliveUnits(g).map(([pid, u], i) =>
-      `<polygon points="${insetPoly(rangePoly(u.x, u.y, effRange(u)), (1.5 + (i % 4) * 2.5) / step)}" fill="none" stroke="${unitHue(pid)}" stroke-width="2" stroke-opacity=".95" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
+      `<polygon points="${insetPoly(rangePoly(u.x, u.y, effRange(u)), (1.5 + (i % 4) * 2.5) / step)}" fill="none" stroke="${outlineColor(g, pid)}" stroke-width="${state.theme === 'light' ? 2.5 : 2}" stroke-opacity=".95" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`;
   }
   board.style.gridTemplateColumns = `repeat(${N}, var(--cell))`;
   board.innerHTML = html;
@@ -2454,7 +2661,7 @@ function renderLobby() {
     <div class="radar"></div>
     <h2>AWAITING ORDERS</h2>
     <p class="muted">${ps.length} recruit${ps.length === 1 ? '' : 's'} in the lobby. The host will start the game from the Admin Panel.<br>
-    Next game: <b>${lobbyGrid(s)}×${lobbyGrid(s)}</b> grid · start with <b>${s.startAp} AP</b> · +1 AP daily at <b>${esc(s.drops.join(' & '))} ET</b>${s.fog ? ' · <b>Fog of War</b>' : ''}</p>
+    Next game: <b>${lobbyGrid(s)}×${lobbyGrid(s)}</b> grid · start with <b>${s.startAp} AP</b> · +1 AP daily at <b>${esc(s.drops.join(' & '))} ${tzAbbr(s.tz)}</b>${s.fog ? ' · <b>Fog of War</b>' : ''}</p>
     <div class="lobby-grid">${ps.map(([pid, p]) => `<div class="lobby-p ${state.me && pid === state.me.pid ? 'me' : ''}">${flagSVG(p.flag)}<b>${esc(p.name)}</b>${state.me && pid === state.me.pid ? '<span class="pill live">YOU</span>' : ''}${p.dummy ? '<span class="pill">DUMMY</span>' : ''}${state.me && pid === state.me.pid ? '<button class="btn sm" data-chflag>Change flag</button>' : ''}</div>`).join('')}</div>
   </div>`;
 }
@@ -2539,7 +2746,7 @@ function renderJury(el, u) {
   el.innerHTML = `<h3>JURY MODE <span class="pill dead">ELIMINATED</span></h3>
     <div class="me-head">${flagSVG(u.flag)}<div><div class="me-name">${esc(u.name)}</div><div class="hearts-lg">${heartsHTML(0)}</div></div></div>
     ${live ? `<p class="muted small">You sit on the jury. Vote for one surviving player each cycle (you can change it until the drop). At every AP drop, each survivor gets <b>+1 AP for every 3 votes</b>. Ballots are secret: only jurors can see this tally.</p>
-    <p class="mono small">Votes are counted at the next AP drop${t ? `: <b style="color:var(--violet)">${fmtHM(t)} ET</b> (in ${fmtHMS(t - now)})` : ''}</p>
+    <p class="mono small">Votes are counted at the next AP drop${t ? `: <b style="color:var(--violet)">${fmtHM(t)} ${tzAbbr()}</b> (in ${fmtHMS(t - now)})` : ''}</p>
     <div>${alive.map(([pid, tu]) => { const n = tally[pid] || 0; return `<div class="jury-row">${flagSVG(tu.flag)}<div style="flex:1;min-width:0"><b>${esc(tu.name)}</b>${seeHp(pid) ? `<div>${heartsHTML(tu.hp, maxHpOf(tu))}</div>` : ''}</div>
       <span class="votes">${n} vote${n === 1 ? '' : 's'}${n >= 3 ? ` · +${Math.floor(n / 3)} AP` : ''}</span>
       <button class="btn sm ${myVote === pid ? 'primary' : ''}" data-vote="${esc(pid)}" ${myVote === pid ? 'disabled' : ''} title="+1 AP Grant">${myVote === pid ? 'Voted' : 'Vote'}</button></div>`; }).join('')}</div>
@@ -2598,8 +2805,8 @@ function renderTarget() {
   const mate = isTeammate(g, state.me.pid, state.target), noStab = mate && !settingsOf(g).backstab;
   const xh = bountyHolder(g) === state.target && showBountyMark() ? XHAIR : '';
   el.innerHTML = `<h3>TARGET <button class="btn sm ghost" id="btnClearTgt">Clear</button></h3>
-    <div class="tgt-row">${flagSVG(t.flag)}<div class="tgt-info"><b>${esc(t.name)}${t.team && settingsOf(g).alliances ? `<span class="tag">T${t.team}</span>` : ''}${xh}</b>${seeHp(state.target) ? `<div>${heartsHTML(t.hp, maxHpOf(t))}</div>` : ''}</div>
-      <div class="r-meta">${[seeAp(state.target) ? `AP <b>${effAp(g, t, now)}</b>` : '', seeRange(state.target) ? `RNG ${effRange(t)}` : '', omniOn() ? `K${t.kills || 0} · BP ${bountyPoints(g, t, now)}` : ''].filter(Boolean).join(' · ')}<br>${fogTier(vision(g), t.x, t.y) === 0 ? coord(t.x, t.y) : '<span class="muted">position hidden by fog</span>'}</div></div>
+    <div class="tgt-row">${flagSVG(t.flag)}<div class="tgt-info"><b>${esc(t.name)}${teamVisible(g, state.target) ? `<span class="tag">T${t.team}</span>` : ''}${xh}</b>${seeHp(state.target) ? `<div>${heartsHTML(t.hp, maxHpOf(t))}</div>` : ''}</div>
+      <div class="r-meta">${[seeAp(state.target) ? `AP <b>${effAp(g, t, now)}</b>` : '', seeRange(state.target) ? `RNG ${effRange(t)}` : '', omniOn() ? `Elim ${elimsOf(t)} · BP ${bountyPoints(g, t, now)}` : ''].filter(Boolean).join(' · ')}<br>${fogTier(vision(g), t.x, t.y) === 0 ? coord(t.x, t.y) : '<span class="muted">position hidden by fog</span>'}</div></div>
     <div class="small" style="margin-top:8px">${meAlive ? (inR ? '<span class="rng-ok">● In your range</span>' : '<span class="rng-no">○ Out of your range (needed to shoot or gift)</span>') : '<span class="muted">You are not an active player.</span>'}${noStab ? ' <span class="muted">· Teammate (Backstabbing is off)</span>' : mate ? ' <span class="muted">· Teammate</span>' : ''}</div>
     <div class="tgt-btns">
       <button class="btn fire" id="btnShoot" ${meAlive && inR && ap >= 1 && !noStab ? '' : 'disabled'}>Shoot · 1 AP</button>
@@ -2624,11 +2831,11 @@ function renderRoster() {
   el.innerHTML = `<h3>ROSTER <span class="pill ${g.status === 'active' ? 'live' : ''}">${hide ? `${rows.length} PLAYERS` : `${aliveN} / ${rows.length} ALIVE`}</span></h3>
     <div class="roster">${rows.map(([pid, u]) => {
       if (hide && !isMe(pid) && !(u.alive && fogTier(vis, u.x, u.y) === 0)) {
-        return `<div class="r-row" data-pid="${esc(pid)}">${flagSVG(u.flag)}<span class="r-name">${esc(u.name)}${u.team && alli ? `<span class="tag">T${u.team}</span>` : ''}${u.alive && pid === holder && showX ? XHAIR : ''}</span><span class="r-meta muted">status unknown</span></div>`;
+        return `<div class="r-row" data-pid="${esc(pid)}">${flagSVG(u.flag)}<span class="r-name">${esc(u.name)}${teamVisible(g, pid) ? `<span class="tag">T${u.team}</span>` : ''}${u.alive && pid === holder && showX ? XHAIR : ''}</span><span class="r-meta muted">status unknown</span></div>`;
       }
-      const meta = [seeAp(pid) ? `AP <b>${effAp(g, u, now)}</b>` : '', seeRange(pid) ? `R${effRange(u)}` : '', omni ? `K${u.kills || 0} · BP ${bountyPoints(g, u, now)}` : '', tally[pid] ? `<span style="color:var(--violet)">${tally[pid]}v</span>` : ''].filter(Boolean).join(' · ');
+      const meta = [seeAp(pid) ? `AP <b>${effAp(g, u, now)}</b>` : '', seeRange(pid) ? `R${effRange(u)}` : '', omni ? `Elim ${elimsOf(u)} · BP ${bountyPoints(g, u, now)}` : '', tally[pid] ? `<span style="color:var(--violet)">${tally[pid]}v</span>` : ''].filter(Boolean).join(' · ');
       return `<div class="r-row ${u.alive ? '' : 'dead'} ${isMe(pid) ? 'me' : ''} ${pid === state.target ? 'tg' : ''}" data-pid="${esc(pid)}">
-      ${flagSVG(u.flag)}<span class="r-name">${esc(u.name)}${u.team && alli ? `<span class="tag">T${u.team}</span>` : ''}${u.alive && pid === holder && showX ? XHAIR : ''}${isMe(pid) ? ' <span class="muted small">(you)</span>' : ''}</span>
+      ${flagSVG(u.flag)}<span class="r-name">${esc(u.name)}${teamVisible(g, pid) ? `<span class="tag">T${u.team}</span>` : ''}${u.alive && pid === holder && showX ? XHAIR : ''}${isMe(pid) ? ' <span class="muted small">(you)</span>' : ''}</span>
       ${u.alive ? `${seeHp(pid) ? `<span>${heartsHTML(u.hp, maxHpOf(u))}</span>` : ''}<span class="r-meta">${meta}</span>`
                 : '<span class="r-meta" style="color:var(--violet)">JURY</span>'}
     </div>`; }).join('')}</div>`;
@@ -2649,7 +2856,7 @@ function canSeeJuryLogs() {
 function logVisible(l) {
   if (omniOn()) return true;
   if (l.omniOnly) return false;                                      // e.g. attacks while Public Combat & Health is OFF
-  if (l.juryOnly && !canSeeJuryLogs()) return false;                 // jury votes, private jury results, hidden eliminations
+  if (l.juryOnly && !canSeeJuryLogs() && !(l.also && state.me && l.also[state.me.pid])) return false;   // jurors (+ named players, e.g. a sabotage target)
   if (l.aud && !(state.me && l.aud[state.me.pid])) return false;    // private AP gifts: sender + recipient only
   return true;
 }
@@ -2679,7 +2886,7 @@ function renderLog() {
     .filter(l => state.logFilter === 'all' || l.k === state.logFilter)
     .map((l, i) => [l, i]).sort((a, b) => (tn(a[0]) - tn(b[0])) || (a[1] - b[1])).map(x => x[0]);
   el.innerHTML = items.length
-    ? items.map(l => `<div class="log-item k-${esc(l.k)}"><span class="lt" title="${typeof l.t === 'number' ? esc(_tzDay.format(new Date(l.t)) + ' ET') : ''}">[${fmtLogTime(l.t)}]</span><span class="lk">${LOG_LABEL[l.k] || 'INFO'}</span><span class="lm">${esc(l.m)}</span></div>`).join('')
+    ? items.map(l => `<div class="log-item k-${esc(l.k)}"><span class="lt" title="${typeof l.t === 'number' ? esc(tzDayFmt(curTz()).format(new Date(l.t)) + ' ' + tzAbbr()) : ''}">[${fmtLogTime(l.t)}]</span><span class="lk">${LOG_LABEL[l.k] || 'INFO'}</span><span class="lm">${esc(l.m)}</span></div>`).join('')
     : '<div class="log-empty">No reports yet.</div>';
   if (atBottom) el.scrollTop = el.scrollHeight;
 }
@@ -2883,7 +3090,21 @@ function onBoardClick(e) {
   if (state.target) { state.target = null; renderAll(); }
 }
 
+// Per-player theme (this browser only)
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme === 'light' ? 'light' : 'dark';
+  const b = $('#btnTheme'); if (b) b.textContent = `Theme: ${state.theme === 'light' ? 'Light' : 'Dark'}`;
+}
+function toggleTheme() {
+  state.theme = state.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('ttt_theme', state.theme); } catch (_) {}
+  applyTheme();
+  if (state.me && state.configured) renderBoard();          // outline colours change with the theme
+}
 function bindUI() {
+  try { state.theme = localStorage.getItem('ttt_theme') === 'light' ? 'light' : 'dark'; } catch (_) {}
+  applyTheme();
+  $('#btnTheme').addEventListener('click', toggleTheme);
   $('#loginForm').addEventListener('submit', login);
   $('#inPin').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
   $('#btnAdmin').addEventListener('click', openAdmin);
