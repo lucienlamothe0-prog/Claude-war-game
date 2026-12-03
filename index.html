@@ -508,22 +508,26 @@ html[data-theme="light"] .tag,html[data-theme="light"] .gicon{background:#dfe8f3
 html[data-theme="light"] .heart.empty{stroke:#a9a28f}
 html[data-theme="light"] .k-move .lk{color:var(--accent-d)}
 /* grassy board */
-html[data-theme="light"] #board{background:#9db589;border-color:#9db589;box-shadow:0 0 0 1px #8aa375,0 18px 40px rgba(80,90,50,.18)}
-html[data-theme="light"] .cell{background:#d8e8c8}
-html[data-theme="light"] .cell.alt{background:#cde0ba}
-html[data-theme="light"] .cell.in-range{background:#efe1b0;box-shadow:inset 0 0 0 1px rgba(168,101,15,.45)}
-html[data-theme="light"] .cell.can-move{background:#b8e2c4;box-shadow:inset 0 0 0 2px rgba(47,155,103,.75)}
+html[data-theme="light"] #board{background:#6e9652;border-color:#6e9652;box-shadow:0 0 0 1px #5f8446,0 18px 40px rgba(60,80,35,.22)}
+html[data-theme="light"] .cell{background:#9cc47e}
+html[data-theme="light"] .cell.alt{background:#8eb86f}
+html[data-theme="light"] .cell.in-range{background:#e3cf7c;box-shadow:inset 0 0 0 1px rgba(140,85,10,.55)}
+html[data-theme="light"] .cell.can-move{background:#c4ecc9;box-shadow:inset 0 0 0 2px rgba(25,110,65,.85)}
+html[data-theme="light"] .cell.can-move::before{background:rgba(25,110,65,.9)}
 html[data-theme="light"] .unit{background:radial-gradient(circle at 50% 35%,rgba(255,255,255,.55),transparent 70%)}
 html[data-theme="light"] .uname{color:#1f261b;text-shadow:0 1px 1px rgba(255,255,255,.85)}
 html[data-theme="light"] .apb,html[data-theme="light"] .rgb,html[data-theme="light"] .tmb{text-shadow:0 1px 1px rgba(255,255,255,.85)}
 html[data-theme="light"] .apb{color:#a8650f}
 /* misty fog */
-html[data-theme="light"] .cell.fog-haze::before{background:rgba(255,255,255,.42);box-shadow:inset 0 0 6px rgba(255,255,255,.6)}
-html[data-theme="light"] .cell.fog-deep::before{background:rgba(248,250,245,.85)}
-html[data-theme="light"] .cell.fog-deep.alt::before{background:#eef2ea}
-html[data-theme="light"] .blob svg{fill:#6f7c88}
-html[data-theme="light"] .lg-haze{background:rgba(255,255,255,.6);box-shadow:inset 0 0 0 1px #c8d1bd}
-html[data-theme="light"] .lg-fog{background:#eef2ea;box-shadow:inset 0 0 0 1px #c8d1bd}
+/* haze ring (R+1): frosted cool-mist tint; deep fog: thick opaque cool-white with a soft misty texture + faint border */
+html[data-theme="light"] .cell.fog-haze::before{background:rgba(245,248,250,.58);box-shadow:inset 0 0 5px rgba(255,255,255,.75)}
+html[data-theme="light"] .cell.fog-deep::before{background:radial-gradient(circle at 30% 28%,rgba(250,252,253,.96),rgba(236,241,245,.92) 55%,rgba(222,230,236,.94));box-shadow:inset 0 0 0 1px rgba(170,186,198,.55)}
+html[data-theme="light"] .cell.fog-deep.alt::before{background:radial-gradient(circle at 70% 72%,rgba(250,252,253,.96),#e8eef2 55%,rgba(220,228,234,.95));box-shadow:inset 0 0 0 1px rgba(170,186,198,.55)}
+html[data-theme="light"] .blob svg{fill:#56636f}
+html[data-theme="light"] .blob{opacity:.95}
+html[data-theme="light"] .lg-haze{background:linear-gradient(rgba(245,248,250,.58),rgba(245,248,250,.58)),#9cc47e;box-shadow:inset 0 0 0 1px #6e9652}
+html[data-theme="light"] .lg-fog{background:#e8eef2;box-shadow:inset 0 0 0 1px #aabac6}
+html[data-theme="light"] .lg-range{background:#e3cf7c} html[data-theme="light"] .lg-move{background:#c4ecc9}
 .tg{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--text);margin:9px 0 0;letter-spacing:0;cursor:pointer}
 .tg input{width:auto;margin:2px 0 0;flex:none;accent-color:var(--accent)}
 .tg small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
@@ -1250,7 +1254,8 @@ function teamVisible(g, pid) {
 }
 // Omniscient outline colours: one colour per team when Alliances is on; pastel set on the light theme
 const DARK_COLORS = ['#ff5468', '#55aaff', '#3ddc97', '#f2b544', '#b38cff', '#ff8a3d', '#2fd4d4', '#ff6fd8', '#c6e04a', '#8fa2ff'];
-const LIGHT_COLORS = ['#ef7f6f', '#5aa7e6', '#a184e3', '#ef9f52', '#3fb88f', '#e477a3', '#c9a634', '#6f8fe0', '#c27fd6', '#d9694f'];
+// light theme: deeper tones chosen for >= 2.4:1 contrast against the #9cc47e / #8eb86f turf
+const LIGHT_COLORS = ['#c03a28', '#2a66b8', '#7448c8', '#9e4a06', '#0f6b78', '#b82d6c', '#3a3f9e', '#8e2aa0', '#2b2b2b', '#5b4632'];
 function outlineColor(g, pid) {
   const light = state.theme === 'light', pal = light ? LIGHT_COLORS : DARK_COLORS, u = g && g.units && g.units[pid];
   if (settingsOf(g).alliances && u && u.team) return pal[(u.team - 1) % pal.length];
@@ -2313,50 +2318,35 @@ async function saveDrops() {
   } catch (e) { handleErr(e, 'Save drop times'); }
 }
 
-// Farthest-point anchors: start in a random corner, then repeatedly take the square whose nearest existing
-// anchor is as far away as possible (Chebyshev distance, ties broken by straight-line distance).
-function farthestAnchors(n, N) {
-  const cheb = (a, x, y) => Math.max(Math.abs(a[0] - x), Math.abs(a[1] - y));
-  const corners = [[0, 0], [N - 1, 0], [0, N - 1], [N - 1, N - 1]];
-  const out = [corners[Math.floor(Math.random() * corners.length)]];
-  while (out.length < n) {
-    let best = -1, bestE = -1, picks = [];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const d = Math.min(...out.map(a => cheb(a, x, y)));
-      if (d === 0) continue;
-      const e = Math.min(...out.map(a => Math.hypot(a[0] - x, a[1] - y)));
-      if (d > best || (d === best && e > bestE + 1e-9)) { best = d; bestE = e; picks = [[x, y]]; }
-      else if (d === best && Math.abs(e - bestE) < 1e-9) picks.push([x, y]);
-    }
-    if (!picks.length) break;
-    out.push(picks[Math.floor(Math.random() * picks.length)]);
-  }
-  return out;
-}
-// Coordinated Deployment: each team (and each solo player) gets a spread-out anchor; partners land 1–2 squares
-// from their own anchor, so teammates start inside each other's range while rival teams start far apart.
+// Coordinated Deployment: random rejection sampling. Teams are placed one at a time (solo players count as a
+// team of one). Each team gets up to 100 random free tiles as its anchor; a tile within 3 tiles (Euclidean)
+// of any earlier anchor is rejected. Once an anchor sticks, its partners go on random free tiles 1–2 squares
+// from it. If a team can't be placed, deployment fails and the caller keeps the game in the lobby.
+const ANCHOR_TRIES = 100, ANCHOR_MIN_DIST = 3;
 function deployPositions(list, N, s) {
   const out = {};
   if (!(s.alliances && s.coordDeploy)) { const pos = spawnPositions(list.length, N); list.forEach(([pid], i) => { out[pid] = pos[i]; }); return out; }
   const groups = {};
   list.forEach(([pid, team]) => { const k = team ? 't' + team : 'p' + pid; (groups[k] = groups[k] || []).push(pid); });
-  const gl = shuffle(Object.values(groups)), anchors = farthestAnchors(gl.length, N), used = new Set();
-  gl.forEach((members, i) => { const a = anchors[i] || [Math.floor(Math.random() * N), Math.floor(Math.random() * N)]; out[members[0]] = a; used.add(a.join(',')); });
-  gl.forEach(members => {
-    const [ax, ay] = out[members[0]];
+  const gl = shuffle(Object.values(groups)), used = new Set(), anchors = [];
+  const freeTiles = () => { const f = []; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (!used.has(x + ',' + y)) f.push([x, y]); return f; };
+  for (const members of gl) {
+    let anchor = null;
+    for (let i = 0; i < ANCHOR_TRIES && !anchor; i++) {
+      const free = freeTiles();
+      if (!free.length) break;
+      const c = free[Math.floor(Math.random() * free.length)];
+      if (anchors.every(a => Math.hypot(a[0] - c[0], a[1] - c[1]) > ANCHOR_MIN_DIST)) anchor = c;
+    }
+    if (!anchor) return { fail: `Coordinated Deployment couldn't fit all ${gl.length} teams (solo players count as teams) at least ${ANCHOR_MIN_DIST} tiles apart on this ${N}×${N} grid within ${ANCHOR_TRIES} tries. The game was not started. Pick a bigger grid, use bigger teams, or turn Coordinated Deployment off.` };
+    anchors.push(anchor); out[members[0]] = anchor; used.add(anchor.join(','));
     for (const pid of members.slice(1)) {
-      const near = [], free = [];
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        if (used.has(x + ',' + y)) continue;
-        const d = Math.max(Math.abs(x - ax), Math.abs(y - ay));
-        free.push([x, y, d]);
-        if (d >= 1 && d <= 2) near.push([x, y]);
-      }
-      let pick = near.length ? near[Math.floor(Math.random() * near.length)] : null;
-      if (!pick) { free.sort((p, q) => p[2] - q[2]); pick = free.length ? [free[0][0], free[0][1]] : [ax, ay]; }
+      const near = freeTiles().filter(([x, y]) => { const d = Math.max(Math.abs(x - anchor[0]), Math.abs(y - anchor[1])); return d >= 1 && d <= 2; });
+      if (!near.length) return { fail: `Coordinated Deployment couldn't find a free square within 2 tiles of a team anchor on this ${N}×${N} grid. The game was not started. Pick a bigger grid or turn Coordinated Deployment off.` };
+      const pick = near[Math.floor(Math.random() * near.length)];
       out[pid] = pick; used.add(pick.join(','));
     }
-  });
+  }
   return out;
 }
 function spawnPositions(n, N) {
@@ -2440,6 +2430,7 @@ async function startGame() {
       }
       const order = shuffle(players.slice());
       const pos = deployPositions(order.map(([pid]) => [pid, teams[pid] || null]), grid, s);
+      if (pos.fail) { err = pos.fail; return; }                 // stay in the lobby and say why
       const units = {};
       order.forEach(([pid, p]) => {
         units[pid] = { name: p.name, flag: (p.flag === undefined || p.flag === null) ? 0 : p.flag, x: pos[pid][0], y: pos[pid][1], hp: START_HP, ap: s.startAp, range: START_RANGE, alive: true };
@@ -2448,7 +2439,7 @@ async function startGame() {
       round = (g.round || 0) + 1;
       return { status: 'active', round, settings: { ...s, grid }, units, jury: { cycle: 0 }, ...(g.teams ? { teams: g.teams } : {}) };   // settings are frozen into the game
     }, { applyLocally: false });
-    if (err) return toast(err, 'error');
+    if (err) return toast(err, 'error', 9000);
     if (!res.committed) return toast('Game did not start. Please try again.', 'error');
     // Authoritative server-time anchors: AP drops are counted from lastProcessedDrop onward
     await update(gameRef(), { startedAt: serverTimestamp(), lastProcessedDrop: serverTimestamp() });
